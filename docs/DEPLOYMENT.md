@@ -11,8 +11,9 @@ skipped/neutral jobs, ambiguous runs and deployment reruns are not promotion evi
 The preflight job freezes the repository/source/deployment identity, resolved verification
 workflow ID, run/attempt/job IDs, and enforced-policy SHA-256. Its log shows the non-sensitive
 SHA/run/attempt/job/fingerprint for reviewer inspection. The separate job depends on successful
-preflight and literal `environment: production`: **native non-self environment approval is the
-authorization boundary; dispatch and a green preflight are not approval.** The original snapshot
+preflight and literal `environment: production`: **native environment approval (with explicit
+owner self-review allowance) is the authorization boundary; dispatch and a green preflight are
+not approval.** The original snapshot
 must still match after approval and again after the image build, immediately before SSH.
 Every check requires the dispatch SHA to remain current main. A changed policy, new CI attempt,
 missing evidence or advanced main refuses the release; do not resume by rerunning a job or
@@ -32,19 +33,23 @@ environment policy on `kira-manga/kira-web` at github.com. Missing/null/unreadab
 configuration denies. Ruleset-only protection is not treated as an equivalent; do not weaken
 controls merely to fit the checker—review any needed support extension first.
 
-* `main`: require 1–6 PR approvals, dismiss stale approvals on new commits, require independent
-  approval of the latest reviewable push, and have **empty user/team/app PR-review bypass lists**.
-  Enforce these settings for administrators; disallow force pushes and deletion. Reviews must
-  cover workflow/checker changes, not just application code.
+* `main`: require a pull request with the owner-authorized single-developer policy:
+  `required_approving_review_count: 0`, `require_last_push_approval: false`, stale-review dismissal
+  enabled (`dismiss_stale_reviews: true`), and **empty user/team/app PR-review bypass lists**.
+  Enforce these settings for administrators; disallow force pushes and deletion. GitHub does not
+  permit authors to approve their own PRs, so the owner may merge their own PR only after the
+  strict required checks pass without granting an admin bypass. Independent engineering diff review
+  remains separate from a GitHub human approval.
 * Require strict/up-to-date status checking. This narrow configuration has exactly the
   `web-verify` required context/check, with its source bound to **GitHub Actions app ID 15368**,
   never “any source”; the API's `contexts` and `checks` must agree. Install the real source-check
   workflow and allow its check to appear before selecting it in branch protection.
 * `production`: disable administrator bypass; configure one native required-reviewer rule with
-  `prevent_self_review:true` and 1–6 distinct explicit **User** reviewer IDs chosen by the owner.
-  GitHub requires **one** listed reviewer to approve, not all. Teams, bots, timers and custom
-  rules are not substitutes. API type `User` does not prove human control of an account; verify
-  reviewer ownership independently.
+  `prevent_self_review:false` and 1–6 distinct explicit **User** reviewer IDs chosen by the owner.
+  The deployment actor may approve only if listed as a required **User** reviewer, and must still
+  take the explicit native approval action; dispatch is not approval. GitHub requires **one** listed
+  reviewer to approve, not all. Teams, bots, timers and custom rules are not substitutes. API type
+  `User` does not prove human control of an account; verify reviewer ownership independently.
 * Choose custom deployment branch policies with `custom_branch_policies:true` and
   `protected_branches:false`; install exactly one policy **type `branch`, name `main`**. No tags,
   wildcards or extra refs. “Protected branches only” is not exact-main enforcement. The checker
@@ -53,9 +58,21 @@ controls merely to fit the checker—review any needed support extension first.
   unknown rule interpretations deny. Approval and the complete native ref-policy list are
   validated independently of that marker.
 
-Policy fingerprints cover enforced values and stable repository/environment/ref/reviewer IDs,
-not avatars or unrelated display metadata. A policy snapshot cannot prove uninterrupted
-historical protection and does not make approval/revocation/transfer atomic.
+Policy fingerprints cover enforced values (including `prevent_self_review: false`,
+`approving_reviews: 0`, and `require_last_push_approval: false`) and stable
+repository/environment/ref/reviewer IDs, not avatars or unrelated display metadata. A frozen policy
+from a prior multi-reviewer or self-review-prevented configuration fails post-approval revalidation.
+A policy snapshot cannot prove uninterrupted historical protection and does not make
+approval/revocation/transfer atomic.
+
+GitHub may omit the optional empty REST `bypass_pull_request_allowances` field. Omission alone
+never means zero bypass. Only for an absent key, one fixed read-only GraphQL query selects this
+repository's `refs/heads/main` and its exact `main` protection rule. A closed response must match
+the context-bound immutable repository/owner IDs and names, identify that selected rule, and
+explicitly report integer `totalCount:0`, `nodes:[]`, and `hasNextPage:false`. Errors, partial or
+incomplete data, extra aliases, foreign identity or unsupported rules deny. Present null, malformed
+or nonempty REST allowances never fall back. The raw REST object is not normalized or rewritten;
+corroborated zero bypass has the same enforced-policy fingerprint as explicit empty REST lists.
 
 ### Read authority and production-only SSH binding
 
@@ -66,14 +83,19 @@ access; a broad classic `repo` PAT is not an acceptable fallback. Full classic b
 GET needs this capability—`GITHUB_TOKEN` has no Administration workflow permission.
 
 Only policy-check steps receive that token, and the client sends it **only** to
-`GET /repos/kira-manga/kira-web/branches/main/protection`. Ordinary `GITHUB_TOKEN` with
+`GET /repos/kira-manga/kira-web/branches/main/protection` and, when that REST field is absent,
+the literal read-only query at `POST https://api.github.com/graphql`. There is no caller-supplied
+query/ref/repository, mutation, ordinary-token fallback or additional permission. Verify that
+the same single-repository read-only credential can read the selected rule's GraphQL metadata;
+inaccessibility denies rather than broadening the token. Ordinary `GITHUB_TOKEN` with
 contents/actions/deployments read handles repository, main ref, workflow/run/attempt/jobs and
 supported environment/ref-policy reads (the drift workflow needs no actions permission).
 Verify actual endpoint capability under the workflow's identity; an owner's successful CLI
 request is not proof. Missing scope, expiry, 403/404/rate limits or other API failure denies,
 with no write-scope or alternate-token retry. The client is fixed to HTTPS `api.github.com`,
-API version `2022-11-28`, no redirects/proxies, at most 20 GETs/60 seconds, 10 seconds per request,
-2 MiB per response, and complete single-page listings of at most 100 entries. Candidate run and
+API version `2022-11-28`, no redirects/proxies, at most 20 metadata requests/60 seconds (including
+the optional single GraphQL request per policy read), 10 seconds per request, 2 MiB per response,
+and complete single-page REST listings of at most 100 entries. Candidate run and
 job listings must each contain exactly one entry for this fixed single-job workflow.
 
 Provision **new** secrets only on the protected **production environment**:
@@ -146,7 +168,7 @@ the check. Never bypass the gate or automatically “repair” GitHub settings i
 
 The dependency-free Node 22 step runs `node scripts/verify-deployment.mjs` after activation, with
 only non-sensitive revision/association inputs: no policy token, GitHub token or SSH key is passed
-to it. Native success-only ordering, non-self approval and the immediately-pre-SSH policy recheck
+to it. Native success-only ordering, explicit native approval and the immediately-pre-SSH policy recheck
 remain intact. There is no continue-on-error, automatic retry, success override or rollback step.
 Failure stays nonzero; a separate failure-only Actions annotation/summary calls for operator action.
 

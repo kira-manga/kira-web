@@ -5,6 +5,7 @@ import { ArrowIcon, BookIcon, DownloadIcon, SearchIcon, SettingsIcon } from '@/c
 import { LocalizedText } from '@/components/ui/localized-text';
 import { homeCopy } from '@/content/home';
 import { getTutorials, type TutorialCategory } from '@/lib/tutorial-api';
+import { formatTutorialCount } from '@/lib/tutorial-counts';
 
 import styles from './home.module.css';
 
@@ -54,7 +55,12 @@ export async function TutorialPreview() {
             <div className={styles.guideList}>
               <div className={styles.guideListHeader}>
                 <span><LocalizedText en={copy.listLabel.en} ar={copy.listLabel.ar} /></span>
-                <span>{previewTutorials.length} <LocalizedText en={copy.articlesLabel.en} ar={copy.articlesLabel.ar} /></span>
+                <span>
+                  <LocalizedText
+                    en={formatTutorialCount(previewTutorials.length, 'en', copy.articleCount)}
+                    ar={formatTutorialCount(previewTutorials.length, 'ar', copy.articleCount)}
+                  />
+                </span>
               </div>
               {previewTutorials.map((tutorial, index) => {
                 const Icon = tutorialIcons[tutorial.category.iconCode];

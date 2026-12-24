@@ -74,4 +74,14 @@ export const siteCopy = {
     description: { en: 'The link may be outdated, or the page may have moved.', ar: 'قد يكون الرابط قديمًا، أو ربما انتقلت الصفحة.' },
     cta: { en: 'Back to Kira', ar: 'العودة إلى كيرا' },
   },
+  error: {
+    eyebrow: '500',
+    title: { en: 'Something interrupted this page.', ar: 'حدث خطأ أوقف عرض هذه الصفحة.' },
+    description: {
+      en: 'Try reloading this view, or return to the Kira home page.',
+      ar: 'حاول إعادة تحميل هذه الصفحة، أو عُد إلى الصفحة الرئيسية لكيرا.',
+    },
+    retry: { en: 'Try again', ar: 'أعد المحاولة' },
+    home: { en: 'Back to Kira', ar: 'العودة إلى كيرا' },
+  },
 } as const;

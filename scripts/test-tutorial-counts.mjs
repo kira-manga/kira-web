@@ -13,18 +13,23 @@ async function loadTypeScript(relativePath) {
 }
 
 const { formatTutorialCount } = await loadTypeScript('../src/lib/tutorial-counts.ts');
+const { homeCopy } = await loadTypeScript('../src/content/home.ts');
 const { tutorialsPageCopy } = await loadTypeScript('../src/content/tutorials.ts');
 
-test('guide and step messages cover English other and all Arabic cardinal forms with Arabic-Indic digits', () => {
-  const messages = [tutorialsPageCopy.library.count, tutorialsPageCopy.library.steps];
+test('guide, step, and home preview article messages cover English other and all Arabic cardinal forms with Arabic-Indic digits', () => {
+  const messages = [
+    tutorialsPageCopy.library.count,
+    tutorialsPageCopy.library.steps,
+    homeCopy.tutorials.articleCount,
+  ];
   const cases = [
-    [0, ['0 guides', '0 steps'], ['لا توجد شروحات', 'لا توجد خطوات']],
-    [1, ['1 guide', '1 step'], ['شرح واحد', 'خطوة واحدة']],
-    [2, ['2 guides', '2 steps'], ['شرحان', 'خطوتان']],
-    [3, ['3 guides', '3 steps'], ['٣ شروحات', '٣ خطوات']],
-    [11, ['11 guides', '11 steps'], ['١١ شرحًا', '١١ خطوة']],
-    [100, ['100 guides', '100 steps'], ['١٠٠ شرح', '١٠٠ خطوة']],
-    [102, ['102 guides', '102 steps'], ['١٠٢ شرح', '١٠٢ خطوة']],
+    [0, ['0 guides', '0 steps', '0 articles'], ['لا توجد شروحات', 'لا توجد خطوات', 'لا توجد مقالات']],
+    [1, ['1 guide', '1 step', '1 article'], ['شرح واحد', 'خطوة واحدة', 'مقال واحد']],
+    [2, ['2 guides', '2 steps', '2 articles'], ['شرحان', 'خطوتان', 'مقالان']],
+    [3, ['3 guides', '3 steps', '3 articles'], ['٣ شروحات', '٣ خطوات', '٣ مقالات']],
+    [11, ['11 guides', '11 steps', '11 articles'], ['١١ شرحًا', '١١ خطوة', '١١ مقالًا']],
+    [100, ['100 guides', '100 steps', '100 articles'], ['١٠٠ شرح', '١٠٠ خطوة', '١٠٠ مقال']],
+    [102, ['102 guides', '102 steps', '102 articles'], ['١٠٢ شرح', '١٠٢ خطوة', '١٠٢ مقال']],
   ];
 
   for (const [count, english, arabic] of cases) {

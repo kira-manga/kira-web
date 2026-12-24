@@ -1,3 +1,5 @@
+import type { LocalizedCountMessages } from '@/content/types';
+
 export const homeCopy = {
   hero: {
     badge: { en: 'A calmer way to read', ar: 'طريقة أهدأ للقراءة' },
@@ -194,7 +196,17 @@ export const homeCopy = {
     sidebarMonogram: 'K',
     sidebarLabel: { en: 'GET STARTED', ar: 'ابدأ هنا' },
     listLabel: { en: 'QUICK GUIDES', ar: 'أدلة سريعة' },
-    articlesLabel: { en: 'ARTICLES', ar: 'مقالات' },
+    articleCount: {
+      en: { one: '{count} article', other: '{count} articles' },
+      ar: {
+        zero: 'لا توجد مقالات',
+        one: 'مقال واحد',
+        two: 'مقالان',
+        few: '{count} مقالات',
+        many: '{count} مقالًا',
+        other: '{count} مقال',
+      },
+    } satisfies LocalizedCountMessages,
     unavailable: { en: 'Tutorial previews are temporarily unavailable.', ar: 'معاينات الشروحات غير متاحة مؤقتًا.' },
   },
   finalCta: {

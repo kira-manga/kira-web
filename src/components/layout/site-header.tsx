@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useId } from 'react';
 
 import { Brand } from '@/components/layout/brand';
+import { MobileMenu } from '@/components/layout/mobile-menu';
 import { ArrowIcon, CloseIcon, MenuIcon } from '@/components/ui/icons';
 import { LocalizedText } from '@/components/ui/localized-text';
 import { PreferenceControls } from '@/components/ui/preferences';
@@ -30,7 +31,7 @@ export function SiteHeader() {
             <LocalizedText en={siteCopy.header.cta.en} ar={siteCopy.header.cta.ar} /> <ArrowIcon />
           </Link>
         </div>
-        <details className="mobileMenu">
+        <MobileMenu>
           <summary>
             <span className="srOnly"><LocalizedText en={siteCopy.header.menuLabel.en} ar={siteCopy.header.menuLabel.ar} /></span>
             <span className="menuOpen"><MenuIcon /></span>
@@ -41,7 +42,7 @@ export function SiteHeader() {
             {siteCopy.navigation.map((item) => <Link key={item.href} href={item.href as Route}><LocalizedText en={item.label.en} ar={item.label.ar} /></Link>)}
             <Link className="button buttonPrimary" href="/activate"><LocalizedText en={siteCopy.header.cta.en} ar={siteCopy.header.cta.ar} /> <ArrowIcon /></Link>
           </div>
-        </details>
+        </MobileMenu>
       </nav>
     </header>
   );

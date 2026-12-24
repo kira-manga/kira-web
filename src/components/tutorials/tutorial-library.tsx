@@ -2,7 +2,7 @@
 
 import type { Route } from 'next';
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { ArrowIcon, SearchIcon } from '@/components/ui/icons';
 import { LocalizedText } from '@/components/ui/localized-text';
@@ -19,6 +19,30 @@ export function TutorialLibrary({ tutorials, categories }: { tutorials: Tutorial
   const { preferences } = useKiraPreferences();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<string>('all');
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey || event.defaultPrevented) {
+        return;
+      }
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      event.preventDefault();
+      searchInputRef.current?.focus();
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   const visibleTutorials = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase();
@@ -49,6 +73,7 @@ export function TutorialLibrary({ tutorials, categories }: { tutorials: Tutorial
           <SearchIcon />
           <span className={styles.srOnly}><LocalizedText en={copy.searchLabel.en} ar={copy.searchLabel.ar} /></span>
           <input
+            ref={searchInputRef}
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}

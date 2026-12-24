@@ -38,6 +38,7 @@ export async function fetchTutorialJson(url: string, authoritativeNotFound: bool
     response = await fetch(url, {
       headers: { Accept: 'application/json' },
       cache: 'no-store',
+      redirect: 'error',
       signal: controller.signal,
     });
     if (timedOut) throw new TutorialTransportFailure('timeout');

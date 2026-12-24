@@ -1,3 +1,13 @@
+export const MAX_TUTORIAL_SLUG_LENGTH = 96;
+export const TUTORIAL_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+export function isValidTutorialSlug(slug: string): boolean {
+  return typeof slug === 'string'
+    && slug.length > 0
+    && slug.length <= MAX_TUTORIAL_SLUG_LENGTH
+    && TUTORIAL_SLUG_PATTERN.test(slug);
+}
+
 export type TutorialRequest =
   | { kind: 'categories' }
   | { kind: 'tutorials'; category?: string; featured?: boolean }

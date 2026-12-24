@@ -19,6 +19,7 @@
     "test:tutorial-cache": "node scripts/test-tutorial-cache.mjs",
     "test:tutorial-counts": "node scripts/test-tutorial-counts.mjs",
     "test:deployment": "node scripts/test-verify-deployment.mjs",
+    "test:phase2": "node scripts/test-phase2-hardening.mjs",
     "verify:production": "node scripts/verify-deployment.mjs"
   },
   "dependencies": {
