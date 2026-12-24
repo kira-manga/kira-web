@@ -3,7 +3,14 @@ import { connection } from 'next/server';
 
 import type { LocalizedCopy } from '@/content/types';
 import { fetchTutorialJson, TutorialTransportFailure, type TutorialTransportFailureKind } from './server-tutorial-transport';
-import { tutorialCacheKey, tutorialRequestPath, type TutorialRequest } from './tutorial-cache-key';
+import {
+  isValidTutorialSlug,
+  tutorialCacheKey,
+  tutorialRequestPath,
+  type TutorialRequest,
+} from './tutorial-cache-key';
+
+export { isValidTutorialSlug, MAX_TUTORIAL_SLUG_LENGTH, TUTORIAL_SLUG_PATTERN } from './tutorial-cache-key';
 
 export interface TutorialCategory {
   id: string;
@@ -76,6 +83,18 @@ export async function getTutorials(options: { category?: string; featured?: bool
 }
 
 export async function getTutorial(slug: string): Promise<TutorialFetchResult<Tutorial>> {
+  if (!isValidTutorialSlug(slug)) {
+    return { status: 'not-found' };
+  }
+  // Check membership against the bounded cached tutorial list before creating
+  // a per-slug unstable_cache entry, preventing unbounded negative cache growth.
+  const tutorials = await getTutorials();
+  if (tutorials.status === 'unavailable') {
+    return { status: 'unavailable' };
+  }
+  if (tutorials.status !== 'ok' || !tutorials.data.some((item) => item.slug === slug)) {
+    return { status: 'not-found' };
+  }
   return request({ kind: 'tutorial', slug }, tutorial);
 }
 

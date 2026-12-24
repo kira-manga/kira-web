@@ -35,3 +35,5 @@ jobs:
         env:
           KIRA_WEB_SOURCE_REVISION: ${{ github.sha }}
         run: npm run verify
+      - name: Tutorial counts and Phase 2 hardening regression checks
+        run: npm run test:tutorial-counts && npm run test:phase2

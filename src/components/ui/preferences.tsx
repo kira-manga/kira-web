@@ -30,8 +30,12 @@ function applyPreferences(next: Preferences) {
   root.lang = next.language;
   root.dir = next.language === 'ar' ? 'rtl' : 'ltr';
   root.style.setProperty('--live-app-screen', `url("${liveAppScreenSources[`${next.language}-${next.theme}`]}")`);
-  localStorage.setItem('kira-theme', next.theme);
-  localStorage.setItem('kira-language', next.language);
+  try {
+    localStorage.setItem('kira-theme', next.theme);
+    localStorage.setItem('kira-language', next.language);
+  } catch {
+    /* ignore unavailable storage */
+  }
   window.dispatchEvent(new CustomEvent(preferenceEvent, { detail: next }));
 }
 

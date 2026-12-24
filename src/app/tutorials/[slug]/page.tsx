@@ -7,7 +7,7 @@ import { ArrowIcon, BookIcon, CheckIcon } from '@/components/ui/icons';
 import { LocalizedText } from '@/components/ui/localized-text';
 import { TutorialMediaImage } from '@/components/tutorials/tutorial-media-image';
 import { tutorialsPageCopy } from '@/content/tutorials';
-import { getTutorial, getTutorials, type Tutorial, type TutorialMediaSlot } from '@/lib/tutorial-api';
+import { getTutorial, getTutorials, isValidTutorialSlug, type Tutorial, type TutorialMediaSlot } from '@/lib/tutorial-api';
 
 import styles from '@/components/tutorials/tutorials.module.css';
 
@@ -43,6 +43,7 @@ function TutorialMediaFrame({ media, compact = false }: { media: TutorialMediaSl
 
 export default async function TutorialPage({ params }: TutorialPageProps) {
   const { slug } = await params;
+  if (!isValidTutorialSlug(slug)) notFound();
   const [tutorialResult, listResult] = await Promise.all([getTutorial(slug), getTutorials()]);
   if (tutorialResult.status === 'not-found') notFound();
   if (tutorialResult.status === 'unavailable') {
@@ -81,12 +82,20 @@ function TutorialArticle({ tutorial, tutorialList }: { tutorial: Tutorial; tutor
           <Link className={styles.sidebarHome} href="/tutorials"><BookIcon /><LocalizedText en={copy.allTutorials.en} ar={copy.allTutorials.ar} /></Link>
           <p><LocalizedText en={copy.quickGuides.en} ar={copy.quickGuides.ar} /></p>
           <nav>
-            {tutorialList.map((item, index) => (
-              <Link className={item.slug === tutorial.slug ? styles.currentTutorial : undefined} href={`/tutorials/${item.slug}` as Route} key={item.slug}>
-                <span>{String(index + 1).padStart(2, '0')}</span>
-                <LocalizedText en={item.title.en} ar={item.title.ar} />
-              </Link>
-            ))}
+            {tutorialList.map((item, index) => {
+              const isActive = item.slug === tutorial.slug;
+              return (
+                <Link
+                  aria-current={isActive ? 'page' : undefined}
+                  className={isActive ? styles.currentTutorial : undefined}
+                  href={`/tutorials/${item.slug}` as Route}
+                  key={item.slug}
+                >
+                  <span>{String(index + 1).padStart(2, '0')}</span>
+                  <LocalizedText en={item.title.en} ar={item.title.ar} />
+                </Link>
+              );
+            })}
           </nav>
           <Link className={styles.sidebarSupport} href="/support"><LocalizedText en={copy.stillNeedHelp.en} ar={copy.stillNeedHelp.ar} /><span><LocalizedText en={copy.openSupport.en} ar={copy.openSupport.ar} /> <ArrowIcon /></span></Link>
         </aside>

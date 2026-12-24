@@ -198,6 +198,7 @@
 .sidebarSupport { display: flex; flex-direction: column; margin-top: 2rem; padding: 1rem; border: 1px solid color-mix(in srgb, var(--coral) 18%, var(--line)); border-radius: 0.8rem; background: color-mix(in srgb, var(--coral) 5%, var(--surface)); color: var(--muted); font-size: 0.62rem; text-decoration: none; }
 .sidebarSupport > span { display: flex; align-items: center; gap: 0.35rem; margin-top: 0.25rem; color: var(--text); font-weight: 600; }
 .sidebarSupport svg { width: 0.8rem; }
+:global(html[dir="rtl"]) .sidebarSupport svg { transform: scaleX(-1); }
 
 .articleContent { min-width: 0; }
 .breadcrumbs { display: flex; align-items: center; gap: 0.55rem; color: var(--muted); font-size: 0.65rem; }
