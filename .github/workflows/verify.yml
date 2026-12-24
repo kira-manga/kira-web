@@ -29,6 +29,8 @@ jobs:
         run: node scripts/test-verify-deployment.mjs
       - name: Install locked dependencies
         run: npm ci
+      - name: Accessibility semantics regression checks
+        run: npm run test:a11y
       - name: Verify source and standalone build
         env:
           KIRA_WEB_SOURCE_REVISION: ${{ github.sha }}
