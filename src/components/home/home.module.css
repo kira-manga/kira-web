@@ -854,6 +854,7 @@
 .productWindow {
   position: relative;
   z-index: 1;
+  isolation: isolate;
   margin-top: clamp(3.5rem, 6vw, 5.5rem);
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
@@ -955,10 +956,8 @@
   padding: 0.25rem;
   border: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
   border-radius: 0.9rem;
-  background: color-mix(in srgb, var(--surface-high) 64%, transparent);
+  background: color-mix(in srgb, var(--surface-high) 90%, var(--surface));
   box-shadow: inset 0 1px color-mix(in srgb, #fff 7%, transparent);
-  backdrop-filter: blur(1rem) saturate(145%);
-  -webkit-backdrop-filter: blur(1rem) saturate(145%);
 }
 
 .screenTabs button {
@@ -1010,6 +1009,10 @@
 :global(html[dir="rtl"]) .screenTabs .activeScreenTab::after { transform-origin: right; }
 .productWindow[data-paused] .activeScreenTab::after { animation: none; transform: scaleX(0); }
 
+@media (prefers-reduced-motion: reduce) {
+  .screenTabs .activeScreenTab::after { animation: none; transform: scaleX(0); }
+}
+
 .windowGrid {
   position: relative;
   z-index: 1;
@@ -1023,6 +1026,8 @@
 
 .windowStory {
   position: relative;
+  grid-column: 1;
+  grid-row: 1;
   z-index: 4;
   align-self: center;
   padding: clamp(1.5rem, 2.5vw, 2.15rem);
@@ -1030,10 +1035,8 @@
   border-radius: 1.5rem;
   background:
     linear-gradient(135deg, color-mix(in srgb, var(--text) 4%, transparent), transparent 48%),
-    color-mix(in srgb, var(--surface-high) 60%, transparent);
+    color-mix(in srgb, var(--surface-high) 88%, var(--surface));
   box-shadow: 0 1.5rem 4rem color-mix(in srgb, var(--shadow) 30%, transparent), inset 0 1px color-mix(in srgb, #fff 7%, transparent);
-  backdrop-filter: blur(1.2rem) saturate(140%);
-  -webkit-backdrop-filter: blur(1.2rem) saturate(140%);
 }
 
 .windowStory::before {
@@ -1045,7 +1048,7 @@
   background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--coral) 65%, transparent), transparent);
 }
 
-.storyNumber { color: var(--muted); font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.12em; }
+.storyNumber { display: inline-block; direction: ltr; unicode-bidi: isolate; color: var(--muted); font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.12em; }
 .storyLabel { margin: 1.8rem 0 0; color: var(--coral-text); font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.14em; }
 .windowStory h3 { margin: 0.6rem 0 0; font-size: clamp(1.8rem, 2.8vw, 2.8rem); font-weight: 600; letter-spacing: -0.055em; line-height: 1; }
 .windowStory > p:last-of-type { margin: 1.15rem 0 0; color: var(--muted); font-size: 0.82rem; line-height: 1.67; }

@@ -92,8 +92,8 @@
   max-width: 15ch;
   font-size: clamp(3.6rem, 7vw, 6.5rem);
   font-weight: 700;
-  letter-spacing: -0.05em;
-  line-height: 1.08;
+  letter-spacing: 0;
+  line-height: 1.25;
 }
 
 .hubHeroInner > p:not(.hubEyebrow) { max-width: 39rem; margin: 1.5rem auto 0; color: var(--muted-light); font-size: 1rem; line-height: 1.72; }
@@ -269,7 +269,7 @@
   .articleToc { display: none; }
   .mobileOnPage { display: grid; gap: 0.25rem; margin-top: 2rem; padding: 1rem; border: 1px solid var(--line); border-radius: 0.8rem; background: var(--surface); }
   .mobileOnPage > p { margin: 0 0 0.2rem; }
-  .mobileOnPage a { display: flex; align-items: center; min-height: 2rem; padding-block: 0.35rem; color: var(--muted); font-size: 0.72rem; text-decoration: none; }
+  .mobileOnPage a { display: flex; align-items: center; gap: 0.35rem; min-height: 2rem; padding-block: 0.35rem; color: var(--muted); font-size: 0.72rem; text-decoration: none; }
 }
 
 @media (max-width: 54rem) {
@@ -292,7 +292,7 @@
   .hubHero { min-height: 39rem; }
   .hubHeroInner { padding-top: 7rem; }
   .hubHero h1 { font-size: clamp(3.3rem, 15vw, 4.8rem); line-height: 0.92; }
-  :global(html[data-lang="ar"]) .hubHero h1 { font-size: clamp(3rem, 13vw, 4.4rem); }
+  :global(html[data-lang="ar"]) .hubHero h1 { font-size: clamp(3rem, 13vw, 4.4rem); letter-spacing: 0; line-height: 1.25; }
   .hubHeroInner > p:not(.hubEyebrow) { font-size: 0.9rem; }
   .hubActions { align-items: stretch; flex-direction: column; }
   .hubActions a { width: 100%; }
