@@ -152,8 +152,8 @@
 .tutorialCard:hover .cardMedia img { transform: scale(1.025); }
 .cardIndex,
 .cardDuration { position: absolute; z-index: 2; top: 0.75rem; min-height: 1.65rem; display: flex; align-items: center; padding: 0 0.55rem; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 999px; background: rgba(10, 11, 15, 0.76); color: #d4d7dd; font-size: 0.5rem; font-weight: 600; backdrop-filter: blur(0.7rem); }
-.cardIndex { left: 0.75rem; }
-.cardDuration { right: 0.75rem; }
+.cardIndex { inset-inline-start: 0.75rem; }
+.cardDuration { inset-inline-end: 0.75rem; }
 
 .cardBody { min-width: 0; display: flex; flex-direction: column; align-items: stretch; justify-content: center; padding: clamp(1.5rem, 3vw, 2.3rem); }
 .cardTopline { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
@@ -172,13 +172,18 @@
 
 .emptyState { min-height: 24rem; display: flex; flex-direction: column; align-items: center; justify-content: center; margin-top: 2rem; padding: 3rem; border: 1px dashed var(--line-strong); border-radius: 1.25rem; text-align: center; }
 .emptyState > svg { width: 2rem; color: var(--muted); }
+.emptyState h1,
+.emptyState h2,
 .emptyState h3 { margin: 1rem 0 0; font-size: 1.4rem; }
 .emptyState p { margin: 0.5rem 0 0; color: var(--muted); font-size: 0.82rem; }
 .emptyState button { margin-top: 1.2rem; padding: 0.65rem 0.9rem; border: 1px solid var(--line-strong); border-radius: 0.7rem; background: var(--surface); color: var(--text); cursor: pointer; font-size: 0.72rem; font-weight: 600; }
+.emptyState a { margin-top: 1.4rem; }
 
 /* Tutorial article */
 .articlePage { min-height: 100vh; }
 .articleLayout { display: grid; grid-template-columns: 13rem minmax(0, 44rem) minmax(10rem, 1fr); align-items: start; gap: clamp(2rem, 4vw, 4.5rem); padding-top: 9.5rem; padding-bottom: 8rem; }
+.articleLayout > .emptyState,
+.articleUnavailable { grid-column: 1 / -1; margin-top: 0; }
 
 .articleSidebar,
 .articleToc { position: sticky; top: 2rem; }

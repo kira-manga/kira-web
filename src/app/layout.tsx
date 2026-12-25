@@ -42,8 +42,12 @@ const preferenceScript = `(() => { try {
   const params = new URLSearchParams(location.search);
   const requestedTheme = params.get('theme');
   const requestedLanguage = params.get('lang');
-  const storedTheme = localStorage.getItem('kira-theme');
-  const storedLanguage = localStorage.getItem('kira-language');
+  let storedTheme = null;
+  let storedLanguage = null;
+  try {
+    storedTheme = localStorage.getItem('kira-theme');
+    storedLanguage = localStorage.getItem('kira-language');
+  } catch (_) {}
   const theme = requestedTheme === 'light' || requestedTheme === 'dark'
     ? requestedTheme
     : storedTheme === 'light' || storedTheme === 'dark'

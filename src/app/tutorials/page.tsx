@@ -53,7 +53,7 @@ export default async function TutorialsPage() {
         {available ? (
           <TutorialLibrary tutorials={tutorialResult.data} categories={categoryResult.data} />
         ) : (
-          <section className={styles.emptyState} aria-live="polite">
+          <section id="tutorial-library-title" className={styles.emptyState} aria-live="polite">
             <BookIcon />
             <h2><LocalizedText en={tutorialsPageCopy.library.unavailableTitle.en} ar={tutorialsPageCopy.library.unavailableTitle.ar} /></h2>
             <p><LocalizedText en={tutorialsPageCopy.library.unavailableDescription.en} ar={tutorialsPageCopy.library.unavailableDescription.ar} /></p>

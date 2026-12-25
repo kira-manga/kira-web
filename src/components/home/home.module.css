@@ -1230,6 +1230,7 @@
 :global(html[data-theme="light"]) .deviceCaption,
 :global(html[data-theme="light"]) .appPanel { box-shadow: 0 1.8rem 4rem rgba(28, 32, 42, 0.18); }
 
+:global(html[dir="rtl"]) .releasePill > svg,
 :global(html[dir="rtl"]) .primaryAction svg,
 :global(html[dir="rtl"]) .tutorialCard > svg,
 :global(html[dir="rtl"]) .allTutorialsLink svg,
