@@ -76,6 +76,6 @@ export const tutorialsPageCopy = {
     continueLearning: { en: 'CONTINUE LEARNING', ar: 'أكمل التعلّم' },
     readSuffix: { en: 'read', ar: 'قراءة' },
     unavailableTitle: { en: 'This tutorial is temporarily unavailable.', ar: 'هذا الشرح غير متاح مؤقتًا.' },
-    unavailableDescription: { en: 'Please try again shortly. No website rebuild is required when the service recovers.', ar: 'أعد المحاولة بعد قليل. سيعود الشرح تلقائيًا عند استعادة الخدمة.' },
+    unavailableDescription: { en: 'Please try again shortly. This tutorial will return automatically when the service recovers.', ar: 'أعد المحاولة بعد قليل. سيعود الشرح تلقائيًا عند استعادة الخدمة.' },
   },
 } as const;

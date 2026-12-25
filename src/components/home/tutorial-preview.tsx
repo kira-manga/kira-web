@@ -77,7 +77,7 @@ export async function TutorialPreview() {
                 );
               })}
             </div>
-            </> : <div className={styles.guideList}><p><LocalizedText en={copy.unavailable.en} ar={copy.unavailable.ar} /></p></div>}
+            </> : <div className={styles.guideUnavailable}><p><LocalizedText en={copy.unavailable.en} ar={copy.unavailable.ar} /></p></div>}
           </div>
         </div>
       </div>

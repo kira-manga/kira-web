@@ -27,7 +27,7 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="shell footerBottom">
-        <p>© {new Date().getFullYear()} {siteConfig.name}</p>
+        <p dir="ltr">© {new Date().getFullYear()} {siteConfig.name}</p>
         <Link href="/activate"><LocalizedText en={siteCopy.footer.bottomCta.en} ar={siteCopy.footer.bottomCta.ar} /> <ArrowIcon /></Link>
       </div>
     </footer>

@@ -97,7 +97,7 @@ function TutorialArticle({ tutorial, tutorialList }: { tutorial: Tutorial; tutor
               );
             })}
           </nav>
-          <Link className={styles.sidebarSupport} href="/support"><LocalizedText en={copy.stillNeedHelp.en} ar={copy.stillNeedHelp.ar} /><span><LocalizedText en={copy.openSupport.en} ar={copy.openSupport.ar} /> <ArrowIcon /></span></Link>
+          <Link className={styles.sidebarSupport} href="/support"><LocalizedText en={copy.stillNeedHelp.en} ar={copy.stillNeedHelp.ar} /><span className={styles.sidebarSupportAction}><LocalizedText en={copy.openSupport.en} ar={copy.openSupport.ar} /> <ArrowIcon /></span></Link>
         </aside>
 
         <div className={styles.articleContent}>

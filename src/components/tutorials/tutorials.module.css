@@ -67,7 +67,7 @@
   display: flex;
   align-items: center;
   gap: 0.55rem;
-  color: var(--coral);
+  color: var(--coral-text);
   font-size: 0.62rem;
   font-weight: 700;
   letter-spacing: 0.15em;
@@ -86,6 +86,7 @@
 }
 
 .hubHero h1 span span { background: var(--gradient); background-clip: text; color: transparent; -webkit-background-clip: text; }
+:global(html[data-theme="light"]) .hubHero h1 span span { background: linear-gradient(115deg, #c81b3b, #b83e14 60%, #9e470e); background-clip: text; -webkit-background-clip: text; }
 
 :global(html[data-lang="ar"]) .hubHero h1 {
   max-width: 15ch;
@@ -104,7 +105,7 @@
 .libraryShell { padding-top: clamp(6rem, 9vw, 9rem); padding-bottom: clamp(7rem, 10vw, 10rem); }
 .library { scroll-margin-top: 2rem; }
 .libraryTop { display: grid; grid-template-columns: minmax(0, 1fr) minmax(20rem, 0.58fr); align-items: end; gap: clamp(2rem, 7vw, 7rem); }
-.sectionLabel { margin: 0 0 0.8rem; color: var(--coral); font-size: 0.6rem; font-weight: 700; letter-spacing: 0.15em; }
+.sectionLabel { margin: 0 0 0.8rem; color: var(--coral-text); font-size: 0.6rem; font-weight: 700; letter-spacing: 0.15em; }
 .libraryTop h2 { max-width: 17ch; margin: 0; font-size: clamp(2.5rem, 4.4vw, 4.5rem); font-weight: 600; letter-spacing: -0.06em; line-height: 0.96; }
 :global(html[data-lang="ar"]) .libraryTop h2 { max-width: 19ch; font-weight: 700; line-height: 1.15; }
 
@@ -151,13 +152,13 @@
 .tutorialCard:hover .cardMedia :global(.liveAppScreen),
 .tutorialCard:hover .cardMedia img { transform: scale(1.025); }
 .cardIndex,
-.cardDuration { position: absolute; z-index: 2; top: 0.75rem; min-height: 1.65rem; display: flex; align-items: center; padding: 0 0.55rem; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 999px; background: rgba(10, 11, 15, 0.76); color: #d4d7dd; font-size: 0.5rem; font-weight: 600; backdrop-filter: blur(0.7rem); }
+.cardDuration { position: absolute; z-index: 2; top: auto; bottom: 0.75rem; min-height: 1.65rem; display: flex; align-items: center; padding: 0 0.55rem; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 999px; background: rgba(10, 11, 15, 0.76); color: #d4d7dd; font-size: 0.5rem; font-weight: 600; backdrop-filter: blur(0.7rem); }
 .cardIndex { inset-inline-start: 0.75rem; }
 .cardDuration { inset-inline-end: 0.75rem; }
 
 .cardBody { min-width: 0; display: flex; flex-direction: column; align-items: stretch; justify-content: center; padding: clamp(1.5rem, 3vw, 2.3rem); }
 .cardTopline { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
-.cardTopline > p { margin: 0; color: var(--coral); font-size: 0.55rem; font-weight: 750; letter-spacing: 0.11em; text-transform: uppercase; }
+.cardTopline > p { margin: 0; color: var(--coral-text); font-size: 0.55rem; font-weight: 750; letter-spacing: 0.11em; text-transform: uppercase; }
 .cardTopline > span { flex: 0 0 auto; padding: 0.32rem 0.55rem; border: 1px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--surface-high) 72%, transparent); color: var(--muted); font-size: 0.5rem; font-weight: 650; }
 .cardBody h3 { margin: 1rem 0 0; font-size: clamp(1.5rem, 2.1vw, 2.05rem); font-weight: 620; letter-spacing: -0.047em; line-height: 1.08; text-wrap: balance; }
 :global(html[data-lang="ar"]) .cardBody h3 { font-weight: 700; line-height: 1.32; }
@@ -198,10 +199,10 @@
 .articleSidebar nav a > span:first-child { color: var(--muted); font-size: 0.48rem; }
 .articleSidebar nav a:hover { background: color-mix(in srgb, var(--surface) 70%, transparent); color: var(--text); }
 .articleSidebar nav .currentTutorial { background: color-mix(in srgb, var(--coral) 9%, var(--surface)); color: var(--text); }
-.articleSidebar nav .currentTutorial > span:first-child { color: var(--coral); }
+.articleSidebar nav .currentTutorial > span:first-child { color: var(--coral-text); }
 
 .sidebarSupport { display: flex; flex-direction: column; margin-top: 2rem; padding: 1rem; border: 1px solid color-mix(in srgb, var(--coral) 18%, var(--line)); border-radius: 0.8rem; background: color-mix(in srgb, var(--coral) 5%, var(--surface)); color: var(--muted); font-size: 0.62rem; text-decoration: none; }
-.sidebarSupport > span { display: flex; align-items: center; gap: 0.35rem; margin-top: 0.25rem; color: var(--text); font-weight: 600; }
+.sidebarSupportAction { display: flex; align-items: center; gap: 0.35rem; margin-top: 0.25rem; color: var(--text); font-weight: 600; }
 .sidebarSupport svg { width: 0.8rem; }
 :global(html[dir="rtl"]) .sidebarSupport svg { transform: scaleX(-1); }
 
@@ -209,8 +210,8 @@
 .breadcrumbs { display: flex; align-items: center; gap: 0.55rem; color: var(--muted); font-size: 0.65rem; }
 .breadcrumbs a { color: var(--muted); text-decoration: none; }
 .breadcrumbs a:hover { color: var(--text); }
-.breadcrumbs > span:last-child { color: var(--coral); }
-.articleMeta { margin-top: 3rem; color: var(--coral); font-size: 0.58rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.breadcrumbs > span:last-child { color: var(--coral-text); }
+.articleMeta { margin-top: 3rem; color: var(--coral-text); font-size: 0.58rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
 .articleHeader h1 { max-width: 14ch; margin: 0.85rem 0 0; font-size: clamp(3rem, 5vw, 5.2rem); font-weight: 600; letter-spacing: -0.065em; line-height: 0.92; text-wrap: balance; }
 :global(html[data-lang="ar"]) .articleHeader h1 { max-width: 16ch; font-weight: 700; letter-spacing: -0.045em; line-height: 1.14; }
 .articleHeader > p { max-width: 42rem; margin: 1.3rem 0 0; color: var(--muted-light); font-size: 0.94rem; line-height: 1.75; }
@@ -234,19 +235,19 @@
 .mobileOnPage { display: none; }
 .steps { margin-top: 5rem; border-top: 1px solid var(--line-strong); }
 .tutorialStep { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); gap: 1.5rem; padding: 4rem 0; border-bottom: 1px solid var(--line-strong); scroll-margin-top: 2rem; }
-.stepNumber { width: 2.35rem; height: 2.35rem; display: grid; place-items: center; border: 1px solid var(--line-strong); border-radius: 50%; color: var(--coral); font-size: 0.58rem; font-weight: 600; }
+.stepNumber { width: 2.35rem; height: 2.35rem; display: grid; place-items: center; border: 1px solid var(--line-strong); border-radius: 50%; color: var(--coral-text); font-size: 0.58rem; font-weight: 600; }
 .stepCopy { min-width: 0; }
-.stepCopy > p { margin: 0; color: var(--coral); font-size: 0.52rem; font-weight: 700; letter-spacing: 0.13em; }
+.stepCopy > p { margin: 0; color: var(--coral-text); font-size: 0.52rem; font-weight: 700; letter-spacing: 0.13em; }
 .stepCopy h2 { max-width: 22ch; margin: 0.7rem 0 0; font-size: clamp(1.9rem, 3vw, 2.7rem); font-weight: 600; letter-spacing: -0.048em; line-height: 1.08; }
 :global(html[data-lang="ar"]) .stepCopy h2 { max-width: 26ch; font-weight: 700; line-height: 1.35; }
 .stepBody { margin-top: 1.15rem; color: var(--muted-light); font-size: 0.9rem; line-height: 1.8; }
 .tip { display: grid; grid-template-columns: auto 1fr; gap: 0.75rem; margin-top: 1.5rem; padding: 1rem; border: 1px solid color-mix(in srgb, var(--coral) 20%, var(--line)); border-radius: 0.85rem; background: color-mix(in srgb, var(--coral) 6%, var(--surface)); }
-.tip > span { color: var(--coral); }
+.tip > span { color: var(--coral-text); }
 .tip p { margin: 0; color: var(--muted); font-size: 0.76rem; line-height: 1.62; }
 .tip strong { display: block; margin-bottom: 0.2rem; color: var(--text); font-size: 0.65rem; }
 
 .nextGuide { margin-top: 4rem; padding: 2rem; border: 1px solid var(--line-strong); border-radius: 1rem; background: var(--surface); }
-.nextGuide > p { margin: 0; color: var(--coral); font-size: 0.52rem; font-weight: 700; letter-spacing: 0.13em; }
+.nextGuide > p { margin: 0; color: var(--coral-text); font-size: 0.52rem; font-weight: 700; letter-spacing: 0.13em; }
 .nextGuide a { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 0.7rem; color: var(--text); font-size: clamp(1.3rem, 2.5vw, 2rem); font-weight: 600; letter-spacing: -0.035em; line-height: 1.15; text-decoration: none; }
 .nextGuide svg { width: 1.5rem; flex: 0 0 auto; color: var(--coral); transition: transform 180ms ease; }
 .nextGuide a:hover svg { transform: translateX(0.3rem); }
@@ -257,7 +258,7 @@
 .articleToc > p { margin-top: 0; }
 .articleToc nav { display: grid; }
 .articleToc a { display: grid; grid-template-columns: auto 1fr; gap: 0.55rem; padding: 0.55rem 0; color: var(--muted); font-size: 0.62rem; line-height: 1.35; text-decoration: none; }
-.articleToc a > span:first-child { color: var(--coral); font-size: 0.48rem; }
+.articleToc a > span:first-child { color: var(--coral-text); font-size: 0.48rem; }
 .articleToc a:hover { color: var(--text); }
 .tocTime { display: flex; align-items: center; gap: 0.45rem; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.56rem; }
 .tocTime i { width: 0.4rem; height: 0.4rem; border-radius: 50%; background: #55d69e; box-shadow: 0 0 0.5rem #55d69e; }
@@ -299,8 +300,7 @@
   .libraryShell { padding-top: 5.5rem; padding-bottom: 6rem; }
   .libraryTop h2 { font-size: clamp(2.6rem, 12vw, 3.8rem); }
   .filterBar { align-items: flex-start; flex-direction: column; justify-content: center; padding-block: 1rem; }
-  .filters { flex-wrap: nowrap; width: 100%; padding-bottom: 0.4rem; overflow-x: auto; scrollbar-width: none; }
-  .filters::-webkit-scrollbar { display: none; }
+  .filters { flex-wrap: wrap; width: 100%; }
   .filters button { flex: 0 0 auto; }
   .tutorialCard { min-height: 0; grid-template-columns: 1fr; }
   .cardMedia { height: 18rem; border-inline-end: 0; border-bottom: 1px solid var(--line); }
