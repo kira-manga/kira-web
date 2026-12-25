@@ -838,12 +838,10 @@ html[dir="rtl"] .footerBottom a:hover svg {
     border-radius: 1.2rem;
     background:
       linear-gradient(135deg, color-mix(in srgb, var(--text) 3%, transparent), transparent 45%),
-      color-mix(in srgb, var(--surface) 98%, transparent);
+      var(--surface);
     box-shadow:
       0 1.75rem 3.5rem color-mix(in srgb, var(--shadow) 78%, rgba(0, 0, 0, 0.35)),
       0 0.5rem 1.25rem rgba(0, 0, 0, 0.24);
-    backdrop-filter: blur(28px) saturate(155%);
-    -webkit-backdrop-filter: blur(28px) saturate(155%);
   }
 
   html[dir="rtl"] .mobileMenuPanel { right: auto; left: 0; }
