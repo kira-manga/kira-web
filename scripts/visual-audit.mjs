@@ -602,7 +602,11 @@ async function captureScenario({
     page.on('requestfailed', (request) => {
       if (closing) return;
       const errorText = request.failure()?.errorText ?? 'requestfailed';
-      failedAssets.push(`FAILED(${errorText}) ${request.url()}`);
+      const url = request.url();
+      // Next.js App Router <Link> background RSC prefetches can be cancelled (ERR_ABORTED)
+      // when scrolling or navigating before the prefetch completes; ignore only those.
+      if (errorText === 'net::ERR_ABORTED' && /[?&]_rsc=/.test(url)) return;
+      failedAssets.push(`FAILED(${errorText}) ${url}`);
     });
     page.on('response', (response) => {
       const status = response.status();
