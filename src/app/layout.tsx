@@ -14,19 +14,6 @@ export const metadata: Metadata = {
   title: { default: siteConfig.metadata.title, template: `%s — ${siteConfig.name}` },
   description: siteConfig.metadata.description,
   applicationName: siteConfig.name,
-  alternates: { canonical: '/' },
-  openGraph: {
-    type: 'website',
-    url: siteConfig.url,
-    siteName: siteConfig.name,
-    title: siteConfig.metadata.title,
-    description: siteConfig.metadata.openGraphDescription,
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: siteConfig.metadata.title,
-    description: siteConfig.metadata.shortDescription,
-  },
   robots: { index: true, follow: true },
 };
 

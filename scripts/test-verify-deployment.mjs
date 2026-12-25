@@ -106,8 +106,9 @@ async function fixture(scratch) {
   assert.equal(identifiers.__APPLE_TEAM_ID__, '7CGZ2343AA');
   const localized = { en: 'Fixture', ar: 'تجربة' };
   const category = { id: 'opaque', slug: ' ', label: localized, iconCode: 'book', position: 0, revision: 1 };
-  const asset = { id: 'opaque', url: '/media/not-fetched', sha256: 'opaque', contentType: 'image/png', width: 0, height: 1 };
-  const media = { default: asset, alt: localized, variants: { enLight: null, arDark: asset } };
+  const asset = { id: 'opaque', url: '/api/v1/tutorial-media/not-fetched', sha256: 'opaque', contentType: 'image/png', width: 1, height: 1 };
+  const absoluteAsset = { ...asset, url: 'https://api.kiramanga.me/api/v1/tutorial-media/not-fetched' };
+  const media = { default: asset, alt: localized, variants: { enLight: null, arDark: absoluteAsset } };
   const tutorial = {
     id: 'opaque', slug: 'sample', category, title: localized, summary: localized, introduction: localized,
     duration: localized, level: localized, cover: media,
@@ -137,6 +138,17 @@ async function fixture(scratch) {
     (v) => { v.steps[0].body.en = ''; }, (v) => { v.steps[0].media.default.sha256 = ''; },
     (v) => { delete v.cover.variants; }, (v) => { v.cover.variants.enDark = {}; },
     (v) => { v.cover.default.contentType = 'image/webp'; }, (v) => { v.cover.default.width = 0.5; },
+    (v) => { v.cover.default.width = 0; }, (v) => { v.cover.default.height = 0; },
+    (v) => { v.cover.default.width = -1; },
+    (v) => { v.slug = 'Upper-Case'; }, (v) => { v.slug = '../etc'; },
+    (v) => { v.slug = 'a'.repeat(97); }, (v) => { v.slug = 'has space'; },
+    (v) => { v.cover.default.url = '/media/not-fetched'; },
+    (v) => { v.cover.default.url = '/api/v1/tutorial-media/'; },
+    (v) => { v.cover.default.url = 'https://evil.example/api/v1/tutorial-media/not-fetched'; },
+    (v) => { v.cover.default.url = 'https://api.kiramanga.me/admin/secret'; },
+    (v) => { v.cover.default.url = 'https://api.kiramanga.me/api/v1/tutorial-media/not-fetched?token=1'; },
+    (v) => { v.cover.default.url = '/api/v1/tutorial-media/not-fetched#frag'; },
+    (v) => { v.cover.default.url = '/api/v1/tutorial-media/..\\evil'; },
     (v) => { v.cover.alt.ar = ''; }, (v) => { v.category.iconCode = 'other'; },
     (v) => { v.category.revision = -1; }, (v) => { v.featuredPosition = -1; },
   ]) {

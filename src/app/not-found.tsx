@@ -1,8 +1,15 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 
 import { ArrowIcon, SparkIcon } from '@/components/ui/icons';
 import { LocalizedText } from '@/components/ui/localized-text';
 import { siteCopy } from '@/content/site';
+
+export const metadata: Metadata = {
+  title: siteCopy.notFound.title.en,
+  description: siteCopy.notFound.description.en,
+  robots: { index: false, follow: true },
+};
 
 export default function NotFound() {
   const copy = siteCopy.notFound;

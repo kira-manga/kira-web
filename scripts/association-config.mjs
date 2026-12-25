@@ -38,4 +38,25 @@ export function validateProductionIdentifiers(required = production) {
       throw new Error(`${key} is not a valid application identifier`);
     }
   }
+
+  if (process.env.NEXT_PUBLIC_KIRA_API_URL !== undefined) {
+    let parsed;
+    try {
+      parsed = new URL(process.env.NEXT_PUBLIC_KIRA_API_URL);
+    } catch {
+      throw new Error('NEXT_PUBLIC_KIRA_API_URL must be an absolute HTTPS URL in production');
+    }
+    const loopback = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
+    if (
+      parsed.protocol !== 'https:'
+      || loopback.has(parsed.hostname)
+      || parsed.username
+      || parsed.password
+      || parsed.search
+      || parsed.hash
+      || parsed.pathname !== '/'
+    ) {
+      throw new Error('NEXT_PUBLIC_KIRA_API_URL must be a non-loopback HTTPS origin in production');
+    }
+  }
 }

@@ -26,9 +26,10 @@ export function ReaderShowcase() {
   const copy = homeCopy.screens;
   const { preferences } = useKiraPreferences();
   const [activeScreen, setActiveScreen] = useState<AppScreenKey>('discover');
+  const [isManuallyPaused, setIsManuallyPaused] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const [isFocusWithin, setIsFocusWithin] = useState(false);
-  const isPaused = isHovered || isFocusWithin;
+  const isPaused = isManuallyPaused || isHovered || isFocusWithin;
   const activeIndex = screenOrder.indexOf(activeScreen);
   const activeStory = copy.stories[activeScreen];
 
@@ -71,6 +72,17 @@ export function ReaderShowcase() {
       >
         <div className={styles.windowBar}>
           <span className={styles.windowTitle}>{copy.windowTitle[preferences.language]}</span>
+          <button
+            type="button"
+            className={styles.tourToggle}
+            aria-pressed={isManuallyPaused}
+            onClick={() => setIsManuallyPaused((current) => !current)}
+          >
+            <LocalizedText
+              en={isManuallyPaused ? copy.resumeTour.en : copy.pauseTour.en}
+              ar={isManuallyPaused ? copy.resumeTour.ar : copy.pauseTour.ar}
+            />
+          </button>
         </div>
 
         <div className={styles.screenTabs} role="group" aria-label={copy.switcherLabel[preferences.language]}>

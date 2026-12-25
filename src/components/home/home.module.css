@@ -151,7 +151,7 @@
 
 .primaryAction {
   min-width: 10.5rem;
-  background: var(--gradient);
+  background: var(--cta-gradient);
   color: #fff;
   box-shadow: 0 0.9rem 2.4rem rgba(255, 82, 109, 0.22), inset 0 1px rgba(255, 255, 255, 0.24);
 }
@@ -173,7 +173,7 @@
   gap: 1rem;
   margin-top: 2rem;
   color: var(--muted);
-  font-size: 0.65rem;
+  font-size: 0.72rem;
   font-weight: 600;
 }
 
@@ -447,7 +447,7 @@
     0 1.15rem 2.8rem color-mix(in srgb, var(--shadow) 72%, transparent),
     inset 0 1px color-mix(in srgb, #fff 10%, transparent);
   color: var(--muted-light);
-  font-size: 0.58rem;
+  font-size: 0.6875rem;
   line-height: 1.45;
   backdrop-filter: blur(1.3rem) saturate(155%);
   -webkit-backdrop-filter: blur(1.3rem) saturate(155%);
@@ -477,9 +477,9 @@
   align-items: center;
   gap: 0.45rem;
   color: var(--text);
-  font-size: 0.55rem;
+  font-size: 0.6875rem;
   font-weight: 800;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
@@ -546,7 +546,8 @@
   grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: 0.9rem;
-  padding: 0.85rem 0.8rem 0.85rem 0.9rem;
+  padding-block: 0.85rem;
+  padding-inline: 0.9rem 0.8rem;
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--text) 17%, transparent);
   border-radius: 1.3rem;
@@ -610,8 +611,8 @@
 
 .tutorialIcon svg { width: 1.3rem; }
 .tutorialCardCopy { min-width: 0; display: flex; flex-direction: column; }
-.tutorialCard small { color: var(--coral-text); font-size: 0.48rem; font-weight: 750; letter-spacing: 0.12em; text-transform: uppercase; }
-.tutorialCard strong { margin-top: 0.28rem; font-size: 0.76rem; letter-spacing: -0.01em; line-height: 1.3; text-wrap: balance; }
+.tutorialCard small { color: var(--coral-text); font-size: 0.6875rem; font-weight: 750; letter-spacing: 0.08em; text-transform: uppercase; }
+.tutorialCard strong { margin-top: 0.28rem; font-size: 0.78rem; letter-spacing: -0.01em; line-height: 1.3; text-wrap: balance; }
 
 .tutorialCard > svg {
   width: 2rem;
@@ -637,12 +638,12 @@
   align-items: center;
   gap: 0.65rem;
   color: var(--coral-text);
-  font-size: 0.62rem;
+  font-size: 0.6875rem;
   font-weight: 700;
   letter-spacing: 0.15em;
 }
 
-.eyebrow > span:first-child { color: var(--muted); font-size: 0.52rem; }
+.eyebrow > span:first-child { color: var(--muted); font-size: 0.6875rem; }
 
 .sectionHeading {
   display: grid;
@@ -800,7 +801,7 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--surface-high) 55%, transparent);
   color: var(--muted);
-  font-size: 0.55rem;
+  font-size: 0.6875rem;
   font-weight: 750;
   letter-spacing: 0.12em;
 }
@@ -893,23 +894,54 @@
 
 .windowBar {
   position: absolute;
-  top: 1.5rem;
+  top: 1.35rem;
   inset-inline-start: 1.5rem;
   z-index: 5;
-  min-height: 2.25rem;
+  min-height: 2.5rem;
   display: inline-flex;
   align-items: center;
-  padding: 0.55rem 0.8rem;
+  gap: 0.6rem;
+  padding-block: 0.35rem;
+  padding-inline: 0.8rem 0.4rem;
   border: 1px solid color-mix(in srgb, var(--text) 11%, transparent);
   border-radius: 999px;
   background: color-mix(in srgb, var(--surface-high) 64%, transparent);
   box-shadow: inset 0 1px color-mix(in srgb, #fff 8%, transparent);
   color: var(--muted-light);
-  font-size: 0.52rem;
+  font-size: 0.6875rem;
   font-weight: 750;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.1em;
   backdrop-filter: blur(1rem) saturate(145%);
   -webkit-backdrop-filter: blur(1rem) saturate(145%);
+}
+
+.tourToggle {
+  min-height: 1.85rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem 0.65rem;
+  border: 1px solid color-mix(in srgb, var(--text) 16%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 84%, transparent);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: background 180ms ease, border-color 180ms ease, color 180ms ease;
+}
+
+.tourToggle:hover {
+  border-color: color-mix(in srgb, var(--coral) 50%, transparent);
+  background: color-mix(in srgb, var(--coral) 12%, var(--surface));
+}
+
+.tourToggle[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--coral) 60%, transparent);
+  background: color-mix(in srgb, var(--coral) 18%, var(--surface));
+  color: var(--text);
 }
 
 .screenTabs {
@@ -940,7 +972,7 @@
   background: transparent;
   color: var(--muted);
   font: inherit;
-  font-size: 0.55rem;
+  font-size: 0.6875rem;
   font-weight: 700;
   cursor: pointer;
   transition: background 240ms ease, box-shadow 240ms ease, color 240ms ease, transform 240ms ease;
@@ -948,8 +980,8 @@
 
 .screenTabs button > span:first-child {
   color: color-mix(in srgb, var(--coral-text) 78%, var(--muted));
-  font-size: 0.46rem;
-  letter-spacing: 0.08em;
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
 }
 
 .screenTabs button:hover { color: var(--text); transform: translateY(-1px); }
@@ -1013,12 +1045,12 @@
   background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--coral) 65%, transparent), transparent);
 }
 
-.storyNumber { color: var(--muted); font-size: 0.55rem; font-weight: 600; letter-spacing: 0.12em; }
-.storyLabel { margin: 1.8rem 0 0; color: var(--coral-text); font-size: 0.58rem; font-weight: 700; letter-spacing: 0.14em; }
+.storyNumber { color: var(--muted); font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.12em; }
+.storyLabel { margin: 1.8rem 0 0; color: var(--coral-text); font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.14em; }
 .windowStory h3 { margin: 0.6rem 0 0; font-size: clamp(1.8rem, 2.8vw, 2.8rem); font-weight: 600; letter-spacing: -0.055em; line-height: 1; }
 .windowStory > p:last-of-type { margin: 1.15rem 0 0; color: var(--muted); font-size: 0.82rem; line-height: 1.67; }
 .storySignals { display: grid; gap: 0.65rem; margin-top: 2rem; }
-.storySignals > span { display: flex; align-items: center; gap: 0.5rem; color: var(--muted-light); font-size: 0.66rem; }
+.storySignals > span { display: flex; align-items: center; gap: 0.5rem; color: var(--muted-light); font-size: 0.72rem; }
 .storySignals > span > i { width: 0.35rem; height: 0.35rem; border-radius: 50%; background: var(--coral); box-shadow: 0 0 0.55rem color-mix(in srgb, var(--coral) 75%, transparent); }
 
 .appPanel {
@@ -1077,8 +1109,8 @@
 .appPanelImage { height: calc(100% - 3rem); overflow: hidden; background: #000; }
 .appPanelImage :global(.liveAppScreen) { background-position: center top; }
 .appPanelImage img { width: 100%; height: 100%; display: block; object-fit: cover; object-position: center top; }
-.appPanel figcaption { height: 3rem; display: flex; align-items: center; gap: 0.55rem; padding: 0 0.75rem; background: #12141a; color: #a6acb8; font-size: 0.52rem; line-height: 1.25; }
-.appPanel figcaption b { color: #ff6b7d; font-size: 0.5rem; }
+.appPanel figcaption { height: 3rem; display: flex; align-items: center; gap: 0.55rem; padding: 0 0.75rem; background: #12141a; color: #a6acb8; font-size: 0.6875rem; line-height: 1.25; }
+.appPanel figcaption b { color: #ff6b7d; font-size: 0.6875rem; }
 
 /* Tutorial preview */
 .tutorialSection {
@@ -1119,7 +1151,8 @@
   align-items: center;
   gap: 0.7rem;
   margin-top: 2rem;
-  padding: 0.72rem 0.8rem 0.72rem 1.15rem;
+  padding-block: 0.72rem;
+  padding-inline: 1.15rem 0.8rem;
   border: 1px solid color-mix(in srgb, var(--coral) 32%, var(--line));
   border-radius: 999px;
   background: linear-gradient(135deg, color-mix(in srgb, var(--coral) 12%, var(--surface)), var(--surface));
@@ -1162,7 +1195,7 @@
   padding: 0 1.25rem;
   border-bottom: 1px solid var(--line);
   background: color-mix(in srgb, var(--surface-high) 76%, transparent);
-  font-size: 0.54rem;
+  font-size: 0.6875rem;
 }
 
 .guideBrowserBar > span { display: flex; gap: 0.3rem; }
@@ -1170,14 +1203,14 @@
 .guideBrowserBar i:first-child { background: var(--coral); }
 .guideBrowserBar i:nth-child(2) { background: var(--amber); }
 .guideBrowserBar i:nth-child(3) { background: #55d69e; }
-.guideBrowserBar b { justify-self: center; font-size: 0.64rem; letter-spacing: -0.01em; }
-.guideBrowserBar small { justify-self: end; padding: 0.35rem 0.55rem; border: 1px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--canvas-deep) 55%, transparent); color: var(--muted); font-size: 0.47rem; }
+.guideBrowserBar b { justify-self: center; font-size: 0.72rem; letter-spacing: -0.01em; }
+.guideBrowserBar small { justify-self: end; padding: 0.35rem 0.55rem; border: 1px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--canvas-deep) 55%, transparent); color: var(--muted); font-size: 0.6875rem; }
 
 .guideBrowserBody { min-height: 29rem; display: grid; grid-template-columns: 8.75rem 1fr; }
 .guideSidebar { padding: 1.4rem 1rem; border-inline-end: 1px solid var(--line); background: linear-gradient(180deg, color-mix(in srgb, var(--canvas-deep) 82%, var(--surface)), color-mix(in srgb, var(--surface-high) 68%, var(--canvas-deep))); }
 .sidebarLogo { width: 2.55rem; height: 2.55rem; display: grid; place-items: center; border-radius: 0.82rem; background: var(--gradient); color: #fff; font-size: 1rem; font-weight: 750; box-shadow: 0 0.8rem 2rem rgba(255, 82, 109, 0.26); }
-.guideSidebar p { margin: 2rem 0 0.75rem; color: var(--muted); font-size: 0.46rem; font-weight: 700; letter-spacing: 0.12em; }
-.guideSidebar > span:not(.sidebarLogo) { height: 2.35rem; display: flex; align-items: center; margin-top: 0.18rem; padding-inline-start: 0.7rem; border: 1px solid transparent; border-radius: 0.65rem; color: var(--muted); font-size: 0.54rem; }
+.guideSidebar p { margin: 2rem 0 0.75rem; color: var(--muted); font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.1em; }
+.guideSidebar > span:not(.sidebarLogo) { height: 2.35rem; display: flex; align-items: center; margin-top: 0.18rem; padding-inline-start: 0.7rem; border: 1px solid transparent; border-radius: 0.65rem; color: var(--muted); font-size: 0.6875rem; }
 .guideSidebar .activeSidebarItem { border-color: color-mix(in srgb, var(--coral) 18%, var(--line)); background: color-mix(in srgb, var(--coral) 10%, var(--surface)); color: var(--coral-text); box-shadow: inset 0.18rem 0 var(--coral); }
 :global(html[dir="rtl"]) .guideSidebar .activeSidebarItem { box-shadow: inset -0.18rem 0 var(--coral); }
 
@@ -1185,13 +1218,13 @@
 .guideUnavailable p { max-width: 24rem; margin: 0; font-size: 0.9rem; line-height: 1.6; }
 
 .guideList { min-width: 0; padding: 1.35rem; }
-.guideListHeader { display: flex; align-items: center; justify-content: space-between; padding: 0.1rem 0.25rem 0.85rem; color: var(--muted); font-size: 0.48rem; font-weight: 650; letter-spacing: 0.12em; }
+.guideListHeader { display: flex; align-items: center; justify-content: space-between; padding: 0.1rem 0.25rem 0.85rem; color: var(--muted); font-size: 0.6875rem; font-weight: 650; letter-spacing: 0.1em; }
 .guideRow { min-height: 5.25rem; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.95rem; margin-top: 0.55rem; padding: 0.75rem; border: 1px solid var(--line); border-radius: 0.9rem; background: color-mix(in srgb, var(--surface-high) 52%, transparent); color: var(--text); text-decoration: none; transition: background 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease; }
 .guideRow:hover { border-color: color-mix(in srgb, var(--coral) 30%, var(--line)); background: color-mix(in srgb, var(--coral) 7%, var(--surface-high)); box-shadow: 0 0.8rem 2rem color-mix(in srgb, var(--shadow) 26%, transparent); transform: translateX(0.25rem); }
 .guideIcon { width: 2.85rem; height: 2.85rem; display: grid; place-items: center; border: 1px solid color-mix(in srgb, var(--coral) 18%, var(--line)); border-radius: 0.82rem; color: var(--coral); background: linear-gradient(145deg, color-mix(in srgb, var(--coral) 12%, var(--surface)), var(--surface-high)); box-shadow: inset 0 1px color-mix(in srgb, #fff 8%, transparent); }
 .guideIcon svg { width: 1.1rem; }
 .guideMeta { min-width: 0; display: flex; flex-direction: column; }
-.guideMeta small { color: var(--muted); font-size: 0.45rem; letter-spacing: 0.08em; }
+.guideMeta small { color: var(--muted); font-size: 0.6875rem; letter-spacing: 0.06em; }
 .guideMeta strong { margin-top: 0.25rem; overflow: hidden; font-size: 0.72rem; font-weight: 650; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
 .guideRow > svg { width: 1.75rem; height: 1.75rem; padding: 0.45rem; border: 1px solid var(--line); border-radius: 50%; color: var(--muted); transition: color 180ms ease, background 180ms ease; }
 .guideRow:hover > svg { border-color: transparent; background: var(--gradient); color: #fff; }
@@ -1241,15 +1274,15 @@
 .finalActions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.8rem; }
 .finalPrimary,
 .finalSecondary { min-height: 3.2rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem; padding: 0.75rem 1rem; border-radius: 0.82rem; font-size: 0.8rem; font-weight: 700; text-decoration: none; transition: transform 180ms ease, background 180ms ease; }
-.finalPrimary { background: var(--gradient); color: #fff; box-shadow: 0 1rem 2.5rem rgba(255, 77, 102, 0.26); }
+.finalPrimary { background: var(--cta-gradient); color: #fff; box-shadow: 0 1rem 2.5rem rgba(255, 77, 102, 0.26); }
 .finalSecondary { border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.05); color: #f7f7f8; }
 .finalPrimary:hover,
 .finalSecondary:hover { transform: translateY(-2px); }
 .finalSecondary:hover { background: rgba(255, 255, 255, 0.09); }
 .finalPrimary svg,
 .finalSecondary svg { width: 1rem; }
-.finalCopy > small { display: block; margin-top: 1.15rem; color: #777e8d; font-size: 0.6rem; }
-.finalIndex { position: absolute; right: 1.5rem; top: 1.5rem; display: flex; align-items: center; gap: 0.5rem; color: #777e8d; font-size: 0.48rem; letter-spacing: 0.12em; }
+.finalCopy > small { display: block; margin-top: 1.15rem; color: #9ea5b3; font-size: 0.72rem; }
+.finalIndex { position: absolute; right: 1.5rem; top: 1.5rem; display: flex; align-items: center; gap: 0.5rem; color: #9ea5b3; font-size: 0.6875rem; letter-spacing: 0.12em; }
 .finalIndex i { width: 2.5rem; height: 1px; background: currentColor; }
 :global(html[dir="rtl"]) .finalIndex { right: auto; left: 1.5rem; }
 
@@ -1328,7 +1361,8 @@
 
 @media (max-width: 60rem) {
   .heroProof { flex-wrap: wrap; row-gap: 0.45rem; }
-  .windowGrid { grid-template-columns: 1fr; grid-template-rows: auto 36rem; gap: 2.5rem; }
+  .screenTabs { top: 4.3rem; right: 1.5rem; left: 1.5rem; justify-content: flex-start; overflow-x: auto; }
+  .windowGrid { grid-template-columns: 1fr; grid-template-rows: auto 36rem; gap: 2.5rem; padding-top: 7.8rem; }
   .windowStory { grid-column: 1; grid-row: 1; width: min(100%, 40rem); }
   .appPanel { grid-column: 1; grid-row: 2; }
   .storySignals { grid-template-columns: repeat(3, auto); }
@@ -1381,11 +1415,11 @@
   .featureCard h3 { padding-top: 2.8rem; }
   .productWindow { border-radius: 1.4rem; }
   .windowBar { top: 1rem; inset-inline-start: 1rem; }
-  .screenTabs { top: 3.9rem; right: 1rem; left: 1rem; justify-content: flex-start; overflow-x: auto; padding-inline-end: 1.5rem; scrollbar-width: none; mask-image: linear-gradient(90deg, #000 88%, transparent); -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); }
+  .screenTabs { top: 4.1rem; right: 1rem; left: 1rem; justify-content: flex-start; overflow-x: auto; padding-inline-end: 1.5rem; scrollbar-width: none; mask-image: linear-gradient(90deg, #000 88%, transparent); -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); }
   :global(html[dir="rtl"]) .screenTabs { mask-image: linear-gradient(270deg, #000 88%, transparent); -webkit-mask-image: linear-gradient(270deg, #000 88%, transparent); }
   .screenTabs::-webkit-scrollbar { display: none; }
   .screenTabs button { flex: 0 0 auto; justify-content: center; padding-inline: 0.55rem; }
-  .windowGrid { grid-template-columns: 1fr; grid-template-rows: auto auto; gap: 1rem; padding: 7.3rem 1rem 1rem; }
+  .windowGrid { grid-template-columns: 1fr; grid-template-rows: auto auto; gap: 1rem; padding: 7.5rem 1rem 1rem; }
   .windowStory { grid-column: 1; grid-row: auto; width: 100%; padding: 1.35rem; }
   .windowStory > p:last-of-type { margin-top: 1rem; }
   .storySignals { grid-template-columns: 1fr; }

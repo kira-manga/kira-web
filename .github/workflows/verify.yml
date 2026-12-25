@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: '22'
+          node-version: '24'
           cache: npm
       - name: Deployment policy, workflow and shell regression checks
         run: python3 -m unittest discover -s scripts/ci -p 'test_*.py'
@@ -38,4 +38,4 @@ jobs:
       - name: Tutorial counts and Phase 2 hardening regression checks
         run: npm run test:tutorial-counts && npm run test:phase2
       - name: Tutorial transport and cache regression checks
-        run: npm run test:tutorial-transport && npm run test:tutorial-cache
+        run: npm run test:tutorial-transport && npm run test:tutorial-cache && npm run test:tutorial-cache:transport

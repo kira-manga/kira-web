@@ -21,6 +21,29 @@ export const publicLimits = Object.freeze({
 const object = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const string = (value) => typeof value === 'string' && value.length > 0;
 const integer = (value) => Number.isInteger(value) && value >= 0;
+const positiveInteger = (value) => Number.isInteger(value) && value > 0;
+const tutorialSlug = (value) => string(value) && value.length <= 96 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
+const mediaPathPrefix = '/api/v1/tutorial-media/';
+const mediaUrl = (value) => {
+  if (
+    !string(value)
+    || value.includes('\\')
+    || value.startsWith('//')
+    || (!value.startsWith('/') && !/^https?:\/\//i.test(value))
+  ) {
+    return false;
+  }
+  let parsed;
+  try { parsed = new URL(value, api); } catch { return false; }
+  return (parsed.protocol === 'http:' || parsed.protocol === 'https:')
+    && parsed.origin === api
+    && !parsed.username
+    && !parsed.password
+    && parsed.pathname.startsWith(mediaPathPrefix)
+    && parsed.pathname.length > mediaPathPrefix.length
+    && !parsed.search
+    && !parsed.hash;
+};
 const localized = (value) => object(value) && string(value.en) && string(value.ar);
 const optional = (value, validate) => value === null || value === undefined || validate(value);
 const array = (value, validate) => Array.isArray(value) && value.every(validate);
@@ -32,13 +55,13 @@ const keys = (value, expected) => object(value) && Object.keys(value).length ===
 const category = (value) => object(value) && string(value.id) && string(value.slug)
   && localized(value.label) && ['book', 'search', 'download', 'settings'].includes(value.iconCode)
   && integer(value.position) && integer(value.revision);
-const asset = (value) => object(value) && string(value.id) && string(value.url) && string(value.sha256)
-  && ['image/jpeg', 'image/png'].includes(value.contentType) && integer(value.width) && integer(value.height);
+const asset = (value) => object(value) && string(value.id) && mediaUrl(value.url) && string(value.sha256)
+  && ['image/jpeg', 'image/png'].includes(value.contentType) && positiveInteger(value.width) && positiveInteger(value.height);
 const media = (value) => object(value) && asset(value.default) && localized(value.alt)
   && object(value.variants) && ['enLight', 'enDark', 'arLight', 'arDark'].every((key) => optional(value.variants[key], asset));
 const step = (value) => object(value) && string(value.id) && localized(value.title) && localized(value.body)
   && optional(value.tip, localized) && optional(value.media, media);
-const tutorial = (value) => object(value) && string(value.id) && string(value.slug) && category(value.category)
+const tutorial = (value) => object(value) && string(value.id) && tutorialSlug(value.slug) && category(value.category)
   && ['title', 'summary', 'introduction', 'duration', 'level'].every((key) => localized(value[key]))
   && media(value.cover) && array(value.steps, step) && value.steps.length > 0
   && integer(value.position) && integer(value.revision) && optional(value.featuredPosition, integer);

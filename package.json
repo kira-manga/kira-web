@@ -18,6 +18,7 @@
     "test:a11y": "node scripts/test-a11y-semantics.mjs",
     "test:tutorial-transport": "node scripts/test-tutorial-transport.mjs",
     "test:tutorial-cache": "node scripts/test-tutorial-cache.mjs",
+    "test:tutorial-cache:transport": "node scripts/test-tutorial-cache.mjs --transport-only",
     "test:tutorial-counts": "node scripts/test-tutorial-counts.mjs",
     "test:deployment": "node scripts/test-verify-deployment.mjs",
     "test:phase2": "node scripts/test-phase2-hardening.mjs",

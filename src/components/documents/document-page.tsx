@@ -31,7 +31,7 @@ export function DocumentPage({ eyebrow, title, intro, toc, heroActions, children
         {toc?.length ? (
           <aside className="tableOfContents" aria-labelledby={`${tocLabelId}-document-toc`}>
             <p id={`${tocLabelId}-document-toc`}><LocalizedText en={siteCopy.documents.onThisPage.en} ar={siteCopy.documents.onThisPage.ar} /></p>
-            <nav lang="en" dir="ltr">{toc.map((item) => <a href={item.href} key={item.href}>{item.label}</a>)}</nav>
+            <nav aria-labelledby={`${tocLabelId}-document-toc`} lang="en" dir="ltr">{toc.map((item) => <a href={item.href} key={item.href}>{item.label}</a>)}</nav>
           </aside>
         ) : null}
       </div>

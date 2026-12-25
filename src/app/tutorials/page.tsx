@@ -6,15 +6,35 @@ import { ArrowIcon, BookIcon, CheckIcon } from '@/components/ui/icons';
 import { LocalizedText } from '@/components/ui/localized-text';
 import { TutorialLibrary } from '@/components/tutorials/tutorial-library';
 import { media } from '@/content/media';
+import { siteConfig } from '@/content/site';
 import { tutorialsPageCopy } from '@/content/tutorials';
-import { getTutorialCategories, getTutorials } from '@/lib/tutorial-api';
+import {
+  getTutorialCategories,
+  getTutorials,
+  type TutorialLibraryCategory,
+  type TutorialLibraryItem,
+} from '@/lib/tutorial-api';
 
 import styles from '@/components/tutorials/tutorials.module.css';
+
+const fullTitle = `${tutorialsPageCopy.metadata.title} — ${siteConfig.name}`;
 
 export const metadata: Metadata = {
   title: tutorialsPageCopy.metadata.title,
   description: tutorialsPageCopy.metadata.description,
   alternates: { canonical: '/tutorials' },
+  openGraph: {
+    type: 'website',
+    url: '/tutorials/',
+    siteName: siteConfig.name,
+    title: fullTitle,
+    description: tutorialsPageCopy.metadata.description,
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: fullTitle,
+    description: tutorialsPageCopy.metadata.description,
+  },
 };
 
 export default async function TutorialsPage() {
@@ -22,6 +42,21 @@ export default async function TutorialsPage() {
   const logo = media.brand.logo;
   const [tutorialResult, categoryResult] = await Promise.all([getTutorials(), getTutorialCategories()]);
   const available = tutorialResult.status === 'ok' && categoryResult.status === 'ok';
+  const tutorials: TutorialLibraryItem[] = available
+    ? tutorialResult.data.map((item) => ({
+        slug: item.slug,
+        category: { slug: item.category.slug, label: item.category.label },
+        title: item.title,
+        summary: item.summary,
+        duration: item.duration,
+        level: item.level,
+        cover: item.cover,
+        stepCount: item.steps.length,
+      }))
+    : [];
+  const categories: TutorialLibraryCategory[] = available
+    ? categoryResult.data.map((item) => ({ slug: item.slug, label: item.label }))
+    : [];
 
   return (
     <div className={styles.tutorialsPage}>
@@ -51,7 +86,7 @@ export default async function TutorialsPage() {
 
       <div className={`${styles.libraryShell} shell`} data-kira-tutorials={available ? 'available' : 'unavailable'}>
         {available ? (
-          <TutorialLibrary tutorials={tutorialResult.data} categories={categoryResult.data} />
+          <TutorialLibrary tutorials={tutorials} categories={categories} />
         ) : (
           <section id="tutorial-library-title" className={styles.emptyState} aria-live="polite">
             <BookIcon />

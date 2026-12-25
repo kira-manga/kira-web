@@ -26,6 +26,9 @@ const ts = require('typescript');
 export async function resolve(specifier, context, nextResolve) {
   if (specifier === 'next/cache') return { url: 'kira-stub://next/cache', shortCircuit: true };
   if (specifier === 'next/server') return { url: 'kira-stub://next/server', shortCircuit: true };
+  if (specifier === 'react' && context.parentURL?.startsWith(libDirUrl)) {
+    return { url: 'kira-stub://react', shortCircuit: true };
+  }
   if ((specifier.startsWith('./') || specifier.startsWith('../')) && context.parentURL?.startsWith(libDirUrl)) {
     const base = path.resolve(path.dirname(fileURLToPath(context.parentURL)), specifier);
     for (const suffix of ['', '.ts']) {
@@ -47,6 +50,9 @@ export async function load(url, context, nextLoad) {
   }
   if (url === 'kira-stub://next/server') {
     return { format: 'module', shortCircuit: true, source: 'export async function connection() {}' };
+  }
+  if (url === 'kira-stub://react') {
+    return { format: 'module', shortCircuit: true, source: 'export function cache(fn) { return fn; }' };
   }
   if (url.startsWith(libDirUrl) && url.endsWith('.ts')) {
     const filePath = fileURLToPath(url);
@@ -314,16 +320,26 @@ test('tutorial media URLs, positive dimensions, and inbound slugs are strictly v
 
   const rejectedUrls = [
     '//evil.example/api/v1/tutorial-media/cover-1',
+    '//api.kiramanga.me/api/v1/tutorial-media/cover-1',
     '/api/v1/tutorial-media/',
     '/api/v1/tutorial-media/../../secret',
     '/api/v1/tutorial-media/..\\evil',
+    '/api/v1/tutorial-media/cover-1?token=1',
+    '/api/v1/tutorial-media/cover-1#frag',
     '/other-path/image.jpeg',
     'data:image/svg+xml,<svg onload=alert(1)>',
     'javascript:alert(1)',
     'https://evil.example/api/v1/tutorial-media/cover-1',
     'http://api.kiramanga.me/api/v1/tutorial-media/cover-1',
     'https://user:pass@api.kiramanga.me/api/v1/tutorial-media/cover-1',
+    'https://api.kiramanga.me/admin/secret',
+    'https://api.kiramanga.me/api/v1/tutorial-media/',
+    'https://api.kiramanga.me/api/v1/tutorial-media/../../secret',
+    'https://api.kiramanga.me/api/v1/tutorial-media/..\\evil',
+    'https://api.kiramanga.me/api/v1/tutorial-media/cover-1?token=1',
+    'https://api.kiramanga.me/api/v1/tutorial-media/cover-1#frag',
     'relative/path.jpeg',
+    'api/v1/tutorial-media/cover-1',
   ];
   for (const badUrl of rejectedUrls) {
     assert.throws(
@@ -359,31 +375,75 @@ test('tutorial media URLs, positive dimensions, and inbound slugs are strictly v
   }
 });
 
-test('CSP upgrade-insecure-requests is gated on production or HTTPS public API origin (MEDIUM-3)', async () => {
+test('CSP, HSTS, CORP, caching, redirect, and NEXT_PUBLIC_KIRA_API_URL validation in next.config.mjs', async () => {
   const originalProd = process.env.KIRA_WEB_PRODUCTION;
   const originalPublicUrl = process.env.NEXT_PUBLIC_KIRA_API_URL;
-  const getCsp = async (query) => {
+  const loadConfig = async (query) => {
     const mod = await import(`../next.config.mjs?${query}`);
-    const rules = await mod.default.headers();
-    const globalRule = rules.find((rule) => rule.source === '/:path*');
-    return globalRule.headers.find((header) => header.key === 'Content-Security-Policy').value;
+    return mod.default;
+  };
+  const getHeadersMap = async (query, source = '/:path*') => {
+    const config = await loadConfig(query);
+    const rules = await config.headers();
+    const rule = rules.find((entry) => entry.source === source);
+    assert.ok(rule, `Expected headers rule for ${source}`);
+    return new Map(rule.headers.map((header) => [header.key, header.value]));
   };
 
   try {
     delete process.env.KIRA_WEB_PRODUCTION;
     process.env.NEXT_PUBLIC_KIRA_API_URL = 'http://127.0.0.1:18080';
-    const localHttpCsp = await getCsp('case=local-http');
+    const localHeaders = await getHeadersMap('case=local-http');
+    const localHttpCsp = localHeaders.get('Content-Security-Policy');
     assert.doesNotMatch(localHttpCsp, /\bupgrade-insecure-requests\b/);
     assert.match(localHttpCsp, /img-src 'self' data: http:\/\/127\.0\.0\.1:18080/);
+    assert.match(localHttpCsp, /connect-src 'self';/);
+    assert.match(localHttpCsp, /base-uri 'none';/);
+    assert.equal(localHeaders.has('Strict-Transport-Security'), false);
+
+    const ogHeaders = await getHeadersMap('case=og', '/opengraph-image');
+    assert.equal(ogHeaders.get('Cross-Origin-Resource-Policy'), 'cross-origin');
+    assert.equal(ogHeaders.get('Cache-Control'), 'public, max-age=86400');
+
+    const iconHeaders = await getHeadersMap('case=icon', '/icon.svg');
+    assert.equal(iconHeaders.get('Cross-Origin-Resource-Policy'), 'cross-origin');
+
+    const assetHeaders = await getHeadersMap('case=assets', '/assets/:path*');
+    assert.equal(assetHeaders.get('Cache-Control'), 'public, max-age=86400, stale-while-revalidate=604800');
+
+    const config = await loadConfig('case=redirects');
+    const redirects = await config.redirects();
+    assert.ok(
+      redirects.some((r) => r.source === '/video/help_video.mp4' && r.destination === '/tutorials/' && r.permanent === true),
+      'Expected permanent redirect from /video/help_video.mp4 to /tutorials/',
+    );
 
     process.env.KIRA_WEB_PRODUCTION = 'true';
-    const prodFlagCsp = await getCsp('case=prod-flag');
-    assert.match(prodFlagCsp, /\bupgrade-insecure-requests\b/);
+    const prodHeaders = await getHeadersMap('case=prod-flag');
+    assert.match(prodHeaders.get('Content-Security-Policy'), /\bupgrade-insecure-requests\b/);
+    assert.equal(prodHeaders.get('Strict-Transport-Security'), 'max-age=63072000; includeSubDomains');
 
     delete process.env.KIRA_WEB_PRODUCTION;
     process.env.NEXT_PUBLIC_KIRA_API_URL = 'https://api.kiramanga.me';
-    const httpsOriginCsp = await getCsp('case=https-origin');
-    assert.match(httpsOriginCsp, /\bupgrade-insecure-requests\b/);
+    const httpsHeaders = await getHeadersMap('case=https-origin');
+    assert.match(httpsHeaders.get('Content-Security-Policy'), /\bupgrade-insecure-requests\b/);
+    assert.equal(httpsHeaders.get('Strict-Transport-Security'), 'max-age=63072000; includeSubDomains');
+
+    for (const [index, badOrigin] of [
+      'ftp://api.kiramanga.me',
+      'https://user:pass@api.kiramanga.me',
+      'https://api.kiramanga.me/v1',
+      'https://api.kiramanga.me/?q=1',
+      'https://api.kiramanga.me/#frag',
+      'http://api.kiramanga.me',
+    ].entries()) {
+      process.env.KIRA_WEB_PRODUCTION = 'true';
+      process.env.NEXT_PUBLIC_KIRA_API_URL = badOrigin;
+      await assert.rejects(
+        () => loadConfig(`case=bad-origin-${index}`),
+        `Expected invalid NEXT_PUBLIC_KIRA_API_URL to throw: ${badOrigin}`,
+      );
+    }
   } finally {
     if (originalProd === undefined) delete process.env.KIRA_WEB_PRODUCTION;
     else process.env.KIRA_WEB_PRODUCTION = originalProd;

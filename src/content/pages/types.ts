@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 
+import { siteConfig } from '@/content/site';
+
 export interface DocumentMetadata {
   title: string;
   description: string;
@@ -55,5 +57,23 @@ export const contentLink = (text: string, href: string): InlineToken => ({ kind:
 export const lineBreak = (): InlineToken => ({ kind: 'break' });
 
 export function createDocumentMetadata({ title, description, canonical }: DocumentMetadata): Metadata {
-  return { title, description, alternates: { canonical } };
+  const fullTitle = `${title} — ${siteConfig.name}`;
+  const normalizedCanonical = canonical.endsWith('/') ? canonical : `${canonical}/`;
+  return {
+    title,
+    description,
+    alternates: { canonical },
+    openGraph: {
+      type: 'website',
+      url: normalizedCanonical,
+      siteName: siteConfig.name,
+      title: fullTitle,
+      description,
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: fullTitle,
+      description,
+    },
+  };
 }

@@ -282,7 +282,12 @@ test('ReaderShowcase renders group switcher semantics, 6 native buttons, and non
     const tabButtons = findOpeningTags(screenTabsMatch[1], 'button');
     const allButtons = findOpeningTags(html, 'button');
     assert.equal(tabButtons.length, 6, `${context}: .screenTabs must render exactly 6 native buttons`);
-    assert.equal(allButtons.length, 6, `${context}: showcase must not add stray buttons outside .screenTabs`);
+    assert.equal(allButtons.length, 7, `${context}: showcase must render 6 screen switcher buttons plus 1 pause/resume toggle`);
+
+    const pauseToggle = allButtons.find((button) => button.attrs.get('class') === 'tourToggle');
+    assert.ok(pauseToggle, `${context}: showcase must render a pause/resume toggle button`);
+    assert.equal(pauseToggle.attrs.get('type'), 'button', `${context}: pause/resume toggle must have type="button"`);
+    assert.equal(pauseToggle.attrs.get('aria-pressed'), 'false', `${context}: pause/resume toggle must start unpressed`);
 
     for (const [index, button] of tabButtons.entries()) {
       assert.equal(button.attrs.get('type'), 'button', `${context}: switcher button #${index} must have type="button"`);
@@ -349,6 +354,8 @@ test('siteCopy and homeCopy provide non-empty English and Arabic labels for pref
   assertLocalizedPair(screens.title.accent, 'homeCopy.screens.title.accent');
   assertLocalizedPair(screens.windowTitle, 'homeCopy.screens.windowTitle');
   assertLocalizedPair(screens.switcherLabel, 'homeCopy.screens.switcherLabel');
+  assertLocalizedPair(screens.pauseTour, 'homeCopy.screens.pauseTour');
+  assertLocalizedPair(screens.resumeTour, 'homeCopy.screens.resumeTour');
 
   assert.equal(screens.tabs.length, 6, 'homeCopy.screens.tabs must define 6 screen tabs');
   const keys = screens.tabs.map((tab) => tab.key);
@@ -379,10 +386,11 @@ test('ReaderShowcase TSX and home.module.css keep hover/focus pause decoupled wi
     readFile(path.join(rootDir, 'src/components/home/home.module.css'), 'utf8'),
   ]);
 
-  // Decoupled hover & focus-within pause state so leaving hover does not unpause keyboard focus.
+  // Decoupled manual, hover & focus-within pause state so leaving hover does not unpause keyboard focus or manual pause.
+  assert.match(tsxSource, /const\s+\[isManuallyPaused,\s*setIsManuallyPaused\]\s*=\s*useState\(false\);/);
   assert.match(tsxSource, /const\s+\[isHovered,\s*setIsHovered\]\s*=\s*useState\(false\);/);
   assert.match(tsxSource, /const\s+\[isFocusWithin,\s*setIsFocusWithin\]\s*=\s*useState\(false\);/);
-  assert.match(tsxSource, /const\s+isPaused\s*=\s*isHovered\s*\|\|\s*isFocusWithin;/);
+  assert.match(tsxSource, /const\s+isPaused\s*=\s*isManuallyPaused\s*\|\|\s*isHovered\s*\|\|\s*isFocusWithin;/);
   assert.match(tsxSource, /onMouseEnter=\{\(\)\s*=>\s*setIsHovered\(true\)\}/);
   assert.match(tsxSource, /onMouseLeave=\{\(\)\s*=>\s*setIsHovered\(false\)\}/);
   assert.match(tsxSource, /onFocusCapture=\{\(\)\s*=>\s*setIsFocusWithin\(true\)\}/);

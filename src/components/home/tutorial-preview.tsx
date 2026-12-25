@@ -16,6 +16,39 @@ const tutorialIcons = {
   settings: SettingsIcon,
 } satisfies Record<TutorialCategory['iconCode'], typeof BookIcon>;
 
+export function TutorialPreviewFallback() {
+  const copy = homeCopy.tutorials;
+
+  return (
+    <section className={styles.tutorialSection} aria-busy="true" aria-labelledby="tutorials-loading-title">
+      <div className={`${styles.tutorialLayout} shell`}>
+        <div className={styles.tutorialCopy}>
+          <p className={styles.eyebrow}><span>03</span><LocalizedText en={copy.eyebrow.en} ar={copy.eyebrow.ar} /></p>
+          <h2 id="tutorials-loading-title">
+            <LocalizedText
+              en={<>{copy.title.lead.en}<br /><span>{copy.title.accent.en}</span></>}
+              ar={<>{copy.title.lead.ar}<br /><span>{copy.title.accent.ar}</span></>}
+            />
+          </h2>
+          <p><LocalizedText en={copy.description.en} ar={copy.description.ar} /></p>
+          <Link className={styles.allTutorialsLink} href="/tutorials">
+            <LocalizedText en={copy.cta.en} ar={copy.cta.ar} /> <ArrowIcon />
+          </Link>
+        </div>
+
+        <div className={styles.guideBrowser}>
+          <div className={styles.guideBrowserBar}>
+            <span><i /><i /><i /></span>
+            <b><LocalizedText en={copy.browserTitle.en} ar={copy.browserTitle.ar} /></b>
+            <small>{copy.browserUrl}</small>
+          </div>
+          <div className={styles.guideBrowserBody} />
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export async function TutorialPreview() {
   const copy = homeCopy.tutorials;
   const result = await getTutorials({ featured: true });

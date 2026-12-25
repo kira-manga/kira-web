@@ -644,10 +644,10 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("id: policy", before[1])
         self.assertIn("run: python3 scripts/ci/deployment_policy.py preflight", before[1])
         self.assertIn("uses: actions/setup-node@", after[2])
-        self.assertIn("node-version: '22'", after[2])
+        self.assertIn("node-version: '24'", after[2])
         self.assertIn("uses: docker/setup-buildx-action@", after[3])
         self.assertIn("uses: docker/build-push-action@", after[4])
-        for required in ("load: true", "push: false", "tags: kira-web:${{ github.sha }}", "KIRA_WEB_PRODUCTION=true",
+        for required in ("platforms: linux/amd64", "load: true", "push: false", "tags: kira-web:${{ github.sha }}", "KIRA_WEB_PRODUCTION=true",
                          "KIRA_WEB_SOURCE_REVISION=${{ github.sha }}",
                          "ANDROID_APP_SHA256_CERT_FINGERPRINT=${{ vars.ANDROID_APP_SHA256_CERT_FINGERPRINT }}",
                          "NEXT_PUBLIC_KIRA_API_URL=https://api.kiramanga.me"):
