@@ -1,10 +1,72 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
+import { register } from 'node:module';
+import path from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
 import nextConfig from '../next.config.mjs';
+
+const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+const tutorialApiLoaderSource = `
+import { readFileSync, statSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const rootDir = ${JSON.stringify(rootDir)};
+const libDir = path.join(rootDir, 'src/lib');
+const libDirUrl = pathToFileURL(libDir + path.sep).href;
+const require = createRequire(path.join(rootDir, 'package.json'));
+const ts = require('typescript');
+
+export async function resolve(specifier, context, nextResolve) {
+  if (specifier === 'next/cache') return { url: 'kira-stub://next/cache', shortCircuit: true };
+  if (specifier === 'next/server') return { url: 'kira-stub://next/server', shortCircuit: true };
+  if ((specifier.startsWith('./') || specifier.startsWith('../')) && context.parentURL?.startsWith(libDirUrl)) {
+    const base = path.resolve(path.dirname(fileURLToPath(context.parentURL)), specifier);
+    for (const suffix of ['', '.ts']) {
+      try {
+        if (statSync(base + suffix).isFile()) {
+          return { url: pathToFileURL(base + suffix).href, shortCircuit: true };
+        }
+      } catch {
+        // Continue to next suffix.
+      }
+    }
+  }
+  return nextResolve(specifier, context);
+}
+
+export async function load(url, context, nextLoad) {
+  if (url === 'kira-stub://next/cache') {
+    return { format: 'module', shortCircuit: true, source: 'export function unstable_cache(fn) { return fn; }' };
+  }
+  if (url === 'kira-stub://next/server') {
+    return { format: 'module', shortCircuit: true, source: 'export async function connection() {}' };
+  }
+  if (url.startsWith(libDirUrl) && url.endsWith('.ts')) {
+    const filePath = fileURLToPath(url);
+    const source = readFileSync(filePath, 'utf8');
+    const transpiled = ts.transpileModule(source, {
+      fileName: filePath,
+      compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+    }).outputText;
+    return { format: 'module', shortCircuit: true, source: transpiled };
+  }
+  return nextLoad(url, context);
+}
+`;
+
+register(
+  `data:text/javascript;base64,${Buffer.from(tutorialApiLoaderSource).toString('base64')}`,
+  import.meta.url,
+);
+
+const { tutorial: validateTutorial, validateMediaAssetUrl } = await import('../src/lib/tutorial-api.ts');
 
 async function loadTypeScript(relativePath) {
   const source = await readFile(new URL(relativePath, import.meta.url), 'utf8');
@@ -186,4 +248,179 @@ test('error boundary, UX keyboard shortcuts, mobile menu close, RTL flip, and ar
   assert.match(cssSource, /:global\(html\[dir="rtl"\]\)\s+\.sidebarSupport\s+svg\s*\{\s*transform:\s*scaleX\(-1\);\s*\}/);
 
   assert.match(slugPageSource, /aria-current=\{isActive \? 'page' : undefined\}/);
+});
+
+function makeValidTutorialFixture(overrides = {}) {
+  const asset = {
+    id: 'cover-1',
+    url: '/api/v1/tutorial-media/cover-1',
+    contentType: 'image/jpeg',
+    width: 589,
+    height: 1280,
+    sha256: 'a'.repeat(64),
+  };
+  return {
+    id: 'tut-1',
+    slug: 'getting-started',
+    category: {
+      id: 'cat-1',
+      slug: 'basics',
+      label: { en: 'Basics', ar: 'الأساسيات' },
+      iconCode: 'book',
+      position: 0,
+      revision: 1,
+    },
+    title: { en: 'Getting started', ar: 'البداية' },
+    summary: { en: 'Quick start summary', ar: 'ملخص البداية' },
+    introduction: { en: 'Intro text', ar: 'مقدمة' },
+    duration: { en: '2 min', ar: 'دقيقتان' },
+    level: { en: 'Beginner', ar: 'مبتدئ' },
+    cover: {
+      default: { ...asset },
+      alt: { en: 'Cover', ar: 'غلاف' },
+      variants: { enDark: { ...asset } },
+    },
+    steps: [
+      {
+        id: 'step-1',
+        title: { en: 'Step 1', ar: 'الخطوة 1' },
+        body: { en: 'Step body', ar: 'نص الخطوة' },
+        media: null,
+      },
+    ],
+    position: 0,
+    featuredPosition: 0,
+    revision: 1,
+    ...overrides,
+  };
+}
+
+test('tutorial media URLs, positive dimensions, and inbound slugs are strictly validated (MEDIUM-5)', () => {
+  const httpsBase = 'https://api.kiramanga.me';
+  const httpBase = 'http://127.0.0.1:18080';
+
+  assert.equal(
+    validateMediaAssetUrl('/api/v1/tutorial-media/cover-1', 'cover.default', httpsBase),
+    'https://api.kiramanga.me/api/v1/tutorial-media/cover-1',
+  );
+  assert.equal(
+    validateMediaAssetUrl('https://api.kiramanga.me/api/v1/tutorial-media/cover-1', 'cover.default', httpsBase),
+    'https://api.kiramanga.me/api/v1/tutorial-media/cover-1',
+  );
+  assert.equal(
+    validateMediaAssetUrl('http://127.0.0.1:18080/api/v1/tutorial-media/cover-1', 'cover.default', httpBase),
+    'http://127.0.0.1:18080/api/v1/tutorial-media/cover-1',
+  );
+
+  const rejectedUrls = [
+    '//evil.example/api/v1/tutorial-media/cover-1',
+    '/api/v1/tutorial-media/',
+    '/api/v1/tutorial-media/../../secret',
+    '/api/v1/tutorial-media/..\\evil',
+    '/other-path/image.jpeg',
+    'data:image/svg+xml,<svg onload=alert(1)>',
+    'javascript:alert(1)',
+    'https://evil.example/api/v1/tutorial-media/cover-1',
+    'http://api.kiramanga.me/api/v1/tutorial-media/cover-1',
+    'https://user:pass@api.kiramanga.me/api/v1/tutorial-media/cover-1',
+    'relative/path.jpeg',
+  ];
+  for (const badUrl of rejectedUrls) {
+    assert.throws(
+      () => validateMediaAssetUrl(badUrl, 'cover.default', httpsBase),
+      `Expected media URL to be rejected: ${badUrl}`,
+    );
+  }
+
+  const parsed = validateTutorial(makeValidTutorialFixture(), 'tutorial', httpsBase);
+  assert.equal(parsed.slug, 'getting-started');
+  assert.equal(parsed.cover.default.url, 'https://api.kiramanga.me/api/v1/tutorial-media/cover-1');
+
+  for (const badDimensions of [
+    { width: 0, height: 100 },
+    { width: 100, height: 0 },
+    { width: -1, height: 100 },
+    { width: 100, height: 1.5 },
+  ]) {
+    const fixture = makeValidTutorialFixture();
+    Object.assign(fixture.cover.default, badDimensions);
+    assert.throws(
+      () => validateTutorial(fixture, 'tutorial', httpsBase),
+      `Expected invalid dimensions to be rejected: ${JSON.stringify(badDimensions)}`,
+    );
+  }
+
+  for (const badSlug of ['../etc', 'Upper-Case', 'nested/slug', 'slug?q=1', 'a'.repeat(97), 'has space']) {
+    const fixture = makeValidTutorialFixture({ slug: badSlug });
+    assert.throws(
+      () => validateTutorial(fixture, 'tutorial', httpsBase),
+      `Expected invalid inbound slug to be rejected: ${badSlug}`,
+    );
+  }
+});
+
+test('CSP upgrade-insecure-requests is gated on production or HTTPS public API origin (MEDIUM-3)', async () => {
+  const originalProd = process.env.KIRA_WEB_PRODUCTION;
+  const originalPublicUrl = process.env.NEXT_PUBLIC_KIRA_API_URL;
+  const getCsp = async (query) => {
+    const mod = await import(`../next.config.mjs?${query}`);
+    const rules = await mod.default.headers();
+    const globalRule = rules.find((rule) => rule.source === '/:path*');
+    return globalRule.headers.find((header) => header.key === 'Content-Security-Policy').value;
+  };
+
+  try {
+    delete process.env.KIRA_WEB_PRODUCTION;
+    process.env.NEXT_PUBLIC_KIRA_API_URL = 'http://127.0.0.1:18080';
+    const localHttpCsp = await getCsp('case=local-http');
+    assert.doesNotMatch(localHttpCsp, /\bupgrade-insecure-requests\b/);
+    assert.match(localHttpCsp, /img-src 'self' data: http:\/\/127\.0\.0\.1:18080/);
+
+    process.env.KIRA_WEB_PRODUCTION = 'true';
+    const prodFlagCsp = await getCsp('case=prod-flag');
+    assert.match(prodFlagCsp, /\bupgrade-insecure-requests\b/);
+
+    delete process.env.KIRA_WEB_PRODUCTION;
+    process.env.NEXT_PUBLIC_KIRA_API_URL = 'https://api.kiramanga.me';
+    const httpsOriginCsp = await getCsp('case=https-origin');
+    assert.match(httpsOriginCsp, /\bupgrade-insecure-requests\b/);
+  } finally {
+    if (originalProd === undefined) delete process.env.KIRA_WEB_PRODUCTION;
+    else process.env.KIRA_WEB_PRODUCTION = originalProd;
+    if (originalPublicUrl === undefined) delete process.env.NEXT_PUBLIC_KIRA_API_URL;
+    else process.env.NEXT_PUBLIC_KIRA_API_URL = originalPublicUrl;
+  }
+});
+
+test('pre-paint preferenceScript tolerates localStorage SecurityError (MEDIUM-4)', async () => {
+  const layoutSource = await readFile(new URL('../src/app/layout.tsx', import.meta.url), 'utf8');
+  assert.match(
+    layoutSource,
+    /try\s*\{\s*storedTheme\s*=\s*localStorage\.getItem\('kira-theme'\);\s*storedLanguage\s*=\s*localStorage\.getItem\('kira-language'\);\s*\}\s*catch\s*\(_\)\s*\{\}/,
+  );
+});
+
+test('audit layout, anchor, and RTL CSS regressions remain enforced (HIGH-2, MEDIUM-6, MEDIUM-7)', async () => {
+  const [tutorialsPage, slugPage, tutorialsCss, homeCss, globalsCss] = await Promise.all([
+    readFile(new URL('../src/app/tutorials/page.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../src/app/tutorials/[slug]/page.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../src/components/tutorials/tutorials.module.css', import.meta.url), 'utf8'),
+    readFile(new URL('../src/components/home/home.module.css', import.meta.url), 'utf8'),
+    readFile(new URL('../src/app/globals.css', import.meta.url), 'utf8'),
+  ]);
+
+  assert.match(tutorialsPage, /<section\s+id="tutorial-library-title"\s+className=\{styles\.emptyState\}/);
+  assert.match(slugPage, /styles\.articleUnavailable/);
+  assert.match(tutorialsCss, /\.articleUnavailable\s*\{[^}]*grid-column:\s*1\s*\/\s*-1;/);
+  assert.match(tutorialsCss, /\.emptyState\s+h1,\s*\.emptyState\s+h2,\s*\.emptyState\s+h3\s*\{/);
+  assert.match(tutorialsCss, /\.cardIndex\s*\{\s*inset-inline-start:\s*0\.75rem;\s*\}/);
+  assert.match(tutorialsCss, /\.cardDuration\s*\{\s*inset-inline-end:\s*0\.75rem;\s*\}/);
+
+  assert.match(homeCss, /:global\(html\[dir="rtl"\]\)\s+\.releasePill\s*>\s*svg/);
+
+  assert.match(globalsCss, /\.skipLink\s*\{[^}]*inset-inline-start:\s*1rem;/);
+  assert.match(
+    globalsCss,
+    /html\[dir="rtl"\]\s+\.headerCta:hover\s+svg,\s*html\[dir="rtl"\]\s+\.footerBottom\s+a:hover\s+svg\s*\{\s*transform:\s*translateX\(-0\.22rem\)\s+scaleX\(-1\);\s*\}/,
+  );
 });

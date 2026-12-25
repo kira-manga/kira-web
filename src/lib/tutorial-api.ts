@@ -73,6 +73,7 @@ export type TutorialFetchResult<T> = CachedTutorialResult<T> | { status: 'unavai
 
 const internalApiUrl = (process.env.KIRA_TUTORIAL_API_URL ?? 'http://localhost:8080').replace(/\/$/, '');
 const publicApiUrl = (process.env.NEXT_PUBLIC_KIRA_API_URL ?? 'http://localhost:8080').replace(/\/$/, '');
+const MEDIA_PATH_PREFIX = '/api/v1/tutorial-media/';
 
 export async function getTutorialCategories(): Promise<TutorialFetchResult<TutorialCategory[]>> {
   return request({ kind: 'categories' }, categoryArray);
@@ -157,6 +158,48 @@ function number(value: unknown, path: string): number {
   return value;
 }
 
+function positiveInteger(value: unknown, path: string): number {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value <= 0) throw new Error(`${path} must be a positive integer`);
+  return value;
+}
+
+export function validateMediaAssetUrl(rawUrl: string, path: string, baseUrl = publicApiUrl): string {
+  const normalizedBase = baseUrl.replace(/\/$/, '');
+  const expectedOrigin = new URL(normalizedBase).origin;
+
+  if (rawUrl.startsWith('/')) {
+    if (rawUrl.startsWith('//') || !rawUrl.startsWith(MEDIA_PATH_PREFIX) || rawUrl.includes('\\')) {
+      throw new Error(`${path}.url must be a valid tutorial media path`);
+    }
+    const resolved = new URL(rawUrl, expectedOrigin);
+    if (
+      (resolved.protocol !== 'http:' && resolved.protocol !== 'https:')
+      || resolved.origin !== expectedOrigin
+      || !resolved.pathname.startsWith(MEDIA_PATH_PREFIX)
+      || resolved.pathname.length <= MEDIA_PATH_PREFIX.length
+    ) {
+      throw new Error(`${path}.url must resolve within ${MEDIA_PATH_PREFIX}`);
+    }
+    return `${normalizedBase}${rawUrl}`;
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    throw new Error(`${path}.url must be an absolute URL or ${MEDIA_PATH_PREFIX} path`);
+  }
+  if (
+    (parsed.protocol !== 'http:' && parsed.protocol !== 'https:')
+    || parsed.origin !== expectedOrigin
+    || parsed.username
+    || parsed.password
+  ) {
+    throw new Error(`${path}.url must use http/https on the configured public API origin`);
+  }
+  return rawUrl;
+}
+
 function localized(value: unknown, path: string): LocalizedCopy {
   const item = object(value, path);
   return { en: string(item.en, `${path}.en`), ar: string(item.ar, `${path}.ar`) };
@@ -176,66 +219,68 @@ function category(value: unknown, path = 'category'): TutorialCategory {
   };
 }
 
-function asset(value: unknown, path: string): TutorialMediaAsset {
+function asset(value: unknown, path: string, baseUrl = publicApiUrl): TutorialMediaAsset {
   const item = object(value, path);
   const contentType = string(item.contentType, `${path}.contentType`);
   if (contentType !== 'image/jpeg' && contentType !== 'image/png') throw new Error(`${path}.contentType is unsupported`);
   const rawUrl = string(item.url, `${path}.url`);
   return {
     id: string(item.id, `${path}.id`),
-    url: rawUrl.startsWith('/') ? `${publicApiUrl}${rawUrl}` : rawUrl,
+    url: validateMediaAssetUrl(rawUrl, path, baseUrl),
     contentType,
-    width: number(item.width, `${path}.width`),
-    height: number(item.height, `${path}.height`),
+    width: positiveInteger(item.width, `${path}.width`),
+    height: positiveInteger(item.height, `${path}.height`),
     sha256: string(item.sha256, `${path}.sha256`),
   };
 }
 
-function optionalAsset(value: unknown, path: string) {
-  return value === null || value === undefined ? null : asset(value, path);
+function optionalAsset(value: unknown, path: string, baseUrl = publicApiUrl) {
+  return value === null || value === undefined ? null : asset(value, path, baseUrl);
 }
 
-function mediaSlot(value: unknown, path: string): TutorialMediaSlot {
+function mediaSlot(value: unknown, path: string, baseUrl = publicApiUrl): TutorialMediaSlot {
   const item = object(value, path);
   const variants = object(item.variants, `${path}.variants`);
   return {
-    default: asset(item.default, `${path}.default`),
+    default: asset(item.default, `${path}.default`, baseUrl),
     alt: localized(item.alt, `${path}.alt`),
     variants: {
-      enLight: optionalAsset(variants.enLight, `${path}.variants.enLight`),
-      enDark: optionalAsset(variants.enDark, `${path}.variants.enDark`),
-      arLight: optionalAsset(variants.arLight, `${path}.variants.arLight`),
-      arDark: optionalAsset(variants.arDark, `${path}.variants.arDark`),
+      enLight: optionalAsset(variants.enLight, `${path}.variants.enLight`, baseUrl),
+      enDark: optionalAsset(variants.enDark, `${path}.variants.enDark`, baseUrl),
+      arLight: optionalAsset(variants.arLight, `${path}.variants.arLight`, baseUrl),
+      arDark: optionalAsset(variants.arDark, `${path}.variants.arDark`, baseUrl),
     },
   };
 }
 
-function step(value: unknown, path: string): TutorialStep {
+function step(value: unknown, path: string, baseUrl = publicApiUrl): TutorialStep {
   const item = object(value, path);
   return {
     id: string(item.id, `${path}.id`),
     title: localized(item.title, `${path}.title`),
     body: localized(item.body, `${path}.body`),
     tip: item.tip === null || item.tip === undefined ? null : localized(item.tip, `${path}.tip`),
-    media: item.media === null || item.media === undefined ? null : mediaSlot(item.media, `${path}.media`),
+    media: item.media === null || item.media === undefined ? null : mediaSlot(item.media, `${path}.media`, baseUrl),
   };
 }
 
-function tutorial(value: unknown, path = 'tutorial'): Tutorial {
+export function tutorial(value: unknown, path = 'tutorial', baseUrl = publicApiUrl): Tutorial {
   const item = object(value, path);
   if (!Array.isArray(item.steps) || item.steps.length === 0) throw new Error(`${path}.steps must be a non-empty array`);
+  const slug = string(item.slug, `${path}.slug`);
+  if (!isValidTutorialSlug(slug)) throw new Error(`${path}.slug is invalid`);
   const featuredPosition = item.featuredPosition;
   return {
     id: string(item.id, `${path}.id`),
-    slug: string(item.slug, `${path}.slug`),
+    slug,
     category: category(item.category, `${path}.category`),
     title: localized(item.title, `${path}.title`),
     summary: localized(item.summary, `${path}.summary`),
     introduction: localized(item.introduction, `${path}.introduction`),
     duration: localized(item.duration, `${path}.duration`),
     level: localized(item.level, `${path}.level`),
-    cover: mediaSlot(item.cover, `${path}.cover`),
-    steps: item.steps.map((value, index) => step(value, `${path}.steps[${index}]`)),
+    cover: mediaSlot(item.cover, `${path}.cover`, baseUrl),
+    steps: item.steps.map((stepValue, index) => step(stepValue, `${path}.steps[${index}]`, baseUrl)),
     position: number(item.position, `${path}.position`),
     featuredPosition: featuredPosition === null || featuredPosition === undefined ? null : number(featuredPosition, `${path}.featuredPosition`),
     revision: number(item.revision, `${path}.revision`),

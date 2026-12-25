@@ -104,6 +104,12 @@
   -webkit-background-clip: text;
 }
 
+:global(html[data-theme="light"]) .heroCopy h1 span span {
+  background: linear-gradient(115deg, #c81b3b, #b83e14 60%, #9e470e);
+  background-clip: text;
+  -webkit-background-clip: text;
+}
+
 :global(html[data-lang="ar"]) .heroCopy h1 {
   max-width: 13ch;
   font-size: clamp(3.25rem, 5.8vw, 5.8rem);
@@ -173,7 +179,7 @@
 
 .heroProof > span { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; }
 .heroProof > span + span { padding-inline-start: 1rem; border-inline-start: 1px solid var(--line-strong); }
-.heroProof i { color: var(--coral); font-size: 0.55rem; font-style: normal; }
+.heroProof i { color: var(--coral-text); font-size: 0.55rem; font-style: normal; }
 
 .productStage {
   position: relative;
@@ -219,6 +225,10 @@
   transform: translateX(-55%) rotate(-1.6deg);
 }
 
+:global(html[dir="rtl"]) .primaryCapture {
+  transform: translateX(-45%) rotate(1.6deg);
+}
+
 .secondaryCapture {
   top: 10%;
   inset-inline-end: -0.15rem;
@@ -226,6 +236,10 @@
   height: 76%;
   aspect-ratio: 9.25 / 19.6;
   transform: rotate(5deg);
+}
+
+:global(html[dir="rtl"]) .secondaryCapture {
+  transform: rotate(-5deg);
 }
 
 .phoneDevice {
@@ -484,8 +498,16 @@
   transform: rotate(1.6deg);
 }
 
+:global(html[dir="rtl"]) .primaryCapture .deviceCaption {
+  transform: rotate(-1.6deg);
+}
+
 .primaryCapture .deviceCaption::after {
   inset-inline-end: -2.25rem;
+}
+
+:global(html[dir="rtl"]) .primaryCapture .deviceCaption::after {
+  background: linear-gradient(270deg, transparent, color-mix(in srgb, var(--text) 32%, transparent));
 }
 
 .secondaryCapture .deviceCaption {
@@ -494,9 +516,17 @@
   transform: rotate(-5deg);
 }
 
+:global(html[dir="rtl"]) .secondaryCapture .deviceCaption {
+  transform: rotate(5deg);
+}
+
 .secondaryCapture .deviceCaption::after {
   inset-inline-start: -2.25rem;
   background: linear-gradient(90deg, color-mix(in srgb, var(--text) 32%, transparent), transparent);
+}
+
+:global(html[dir="rtl"]) .secondaryCapture .deviceCaption::after {
+  background: linear-gradient(270deg, color-mix(in srgb, var(--text) 32%, transparent), transparent);
 }
 
 .secondaryCapture .deviceCaption strong i {
@@ -580,7 +610,7 @@
 
 .tutorialIcon svg { width: 1.3rem; }
 .tutorialCardCopy { min-width: 0; display: flex; flex-direction: column; }
-.tutorialCard small { color: var(--coral); font-size: 0.48rem; font-weight: 750; letter-spacing: 0.12em; text-transform: uppercase; }
+.tutorialCard small { color: var(--coral-text); font-size: 0.48rem; font-weight: 750; letter-spacing: 0.12em; text-transform: uppercase; }
 .tutorialCard strong { margin-top: 0.28rem; font-size: 0.76rem; letter-spacing: -0.01em; line-height: 1.3; text-wrap: balance; }
 
 .tutorialCard > svg {
@@ -606,7 +636,7 @@
   display: flex;
   align-items: center;
   gap: 0.65rem;
-  color: var(--coral);
+  color: var(--coral-text);
   font-size: 0.62rem;
   font-weight: 700;
   letter-spacing: 0.15em;
@@ -917,7 +947,7 @@
 }
 
 .screenTabs button > span:first-child {
-  color: color-mix(in srgb, var(--coral) 72%, var(--muted));
+  color: color-mix(in srgb, var(--coral-text) 78%, var(--muted));
   font-size: 0.46rem;
   letter-spacing: 0.08em;
 }
@@ -984,7 +1014,7 @@
 }
 
 .storyNumber { color: var(--muted); font-size: 0.55rem; font-weight: 600; letter-spacing: 0.12em; }
-.storyLabel { margin: 1.8rem 0 0; color: var(--coral); font-size: 0.58rem; font-weight: 700; letter-spacing: 0.14em; }
+.storyLabel { margin: 1.8rem 0 0; color: var(--coral-text); font-size: 0.58rem; font-weight: 700; letter-spacing: 0.14em; }
 .windowStory h3 { margin: 0.6rem 0 0; font-size: clamp(1.8rem, 2.8vw, 2.8rem); font-weight: 600; letter-spacing: -0.055em; line-height: 1; }
 .windowStory > p:last-of-type { margin: 1.15rem 0 0; color: var(--muted); font-size: 0.82rem; line-height: 1.67; }
 .storySignals { display: grid; gap: 0.65rem; margin-top: 2rem; }
@@ -1148,7 +1178,11 @@
 .sidebarLogo { width: 2.55rem; height: 2.55rem; display: grid; place-items: center; border-radius: 0.82rem; background: var(--gradient); color: #fff; font-size: 1rem; font-weight: 750; box-shadow: 0 0.8rem 2rem rgba(255, 82, 109, 0.26); }
 .guideSidebar p { margin: 2rem 0 0.75rem; color: var(--muted); font-size: 0.46rem; font-weight: 700; letter-spacing: 0.12em; }
 .guideSidebar > span:not(.sidebarLogo) { height: 2.35rem; display: flex; align-items: center; margin-top: 0.18rem; padding-inline-start: 0.7rem; border: 1px solid transparent; border-radius: 0.65rem; color: var(--muted); font-size: 0.54rem; }
-.guideSidebar .activeSidebarItem { border-color: color-mix(in srgb, var(--coral) 18%, var(--line)); background: color-mix(in srgb, var(--coral) 10%, var(--surface)); color: var(--coral); box-shadow: inset 0.18rem 0 var(--coral); }
+.guideSidebar .activeSidebarItem { border-color: color-mix(in srgb, var(--coral) 18%, var(--line)); background: color-mix(in srgb, var(--coral) 10%, var(--surface)); color: var(--coral-text); box-shadow: inset 0.18rem 0 var(--coral); }
+:global(html[dir="rtl"]) .guideSidebar .activeSidebarItem { box-shadow: inset -0.18rem 0 var(--coral); }
+
+.guideUnavailable { grid-column: 1 / -1; display: grid; place-items: center; padding: 2.5rem; text-align: center; color: var(--muted); }
+.guideUnavailable p { max-width: 24rem; margin: 0; font-size: 0.9rem; line-height: 1.6; }
 
 .guideList { min-width: 0; padding: 1.35rem; }
 .guideListHeader { display: flex; align-items: center; justify-content: space-between; padding: 0.1rem 0.25rem 0.85rem; color: var(--muted); font-size: 0.48rem; font-weight: 650; letter-spacing: 0.12em; }
@@ -1168,6 +1202,7 @@
 .finalSection { padding: 0 0 clamp(5rem, 8vw, 8rem); background: var(--canvas); }
 
 .finalCard {
+  --coral-text: var(--coral);
   position: relative;
   min-height: 35rem;
   display: flex;
@@ -1230,6 +1265,7 @@
 :global(html[data-theme="light"]) .deviceCaption,
 :global(html[data-theme="light"]) .appPanel { box-shadow: 0 1.8rem 4rem rgba(28, 32, 42, 0.18); }
 
+:global(html[dir="rtl"]) .releasePill > svg,
 :global(html[dir="rtl"]) .primaryAction svg,
 :global(html[dir="rtl"]) .tutorialCard > svg,
 :global(html[dir="rtl"]) .allTutorialsLink svg,
@@ -1291,7 +1327,7 @@
 }
 
 @media (max-width: 60rem) {
-  .heroProof > span:last-child { display: none; }
+  .heroProof { flex-wrap: wrap; row-gap: 0.45rem; }
   .windowGrid { grid-template-columns: 1fr; grid-template-rows: auto 36rem; gap: 2.5rem; }
   .windowStory { grid-column: 1; grid-row: 1; width: min(100%, 40rem); }
   .appPanel { grid-column: 1; grid-row: 2; }
@@ -1327,10 +1363,11 @@
   .heroActions { align-items: stretch; flex-direction: column; }
   .primaryAction,
   .secondaryAction { width: 100%; }
-  .heroProof { justify-content: space-between; }
+  .heroProof { justify-content: flex-start; }
   .heroProof > span { white-space: normal; }
   .productStage { height: 30rem; }
   .primaryCapture { left: 43%; transform: translateX(-50%) rotate(-1.6deg); }
+  :global(html[dir="rtl"]) .primaryCapture { left: 57%; transform: translateX(-50%) rotate(1.6deg); }
   .secondaryCapture { top: 12%; height: 70%; }
   .deviceCaption { display: none; }
   .tutorialCard { bottom: 0.75rem; width: 16.5rem; }
@@ -1344,7 +1381,8 @@
   .featureCard h3 { padding-top: 2.8rem; }
   .productWindow { border-radius: 1.4rem; }
   .windowBar { top: 1rem; inset-inline-start: 1rem; }
-  .screenTabs { top: 3.9rem; right: 1rem; left: 1rem; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
+  .screenTabs { top: 3.9rem; right: 1rem; left: 1rem; justify-content: flex-start; overflow-x: auto; padding-inline-end: 1.5rem; scrollbar-width: none; mask-image: linear-gradient(90deg, #000 88%, transparent); -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); }
+  :global(html[dir="rtl"]) .screenTabs { mask-image: linear-gradient(270deg, #000 88%, transparent); -webkit-mask-image: linear-gradient(270deg, #000 88%, transparent); }
   .screenTabs::-webkit-scrollbar { display: none; }
   .screenTabs button { flex: 0 0 auto; justify-content: center; padding-inline: 0.55rem; }
   .windowGrid { grid-template-columns: 1fr; grid-template-rows: auto auto; gap: 1rem; padding: 7.3rem 1rem 1rem; }
@@ -1359,7 +1397,8 @@
   :global(html[dir="rtl"]) .appPanel[data-position="start"] { transform: translateX(2rem) scale(0.94); }
   :global(html[dir="rtl"]) .appPanel[data-position="end"] { transform: translateX(-2rem) scale(0.94); }
   .appPanelImage { height: auto; aspect-ratio: 589 / 1280; }
-  .guideBrowserBody { grid-template-columns: 1fr; }
+  .guideBrowserBody { grid-template-columns: 1fr; min-height: auto; }
+  .guideUnavailable { min-height: 14rem; padding: 2rem 1.25rem; }
   .guideSidebar { display: none; }
   .guideBrowserBar { grid-template-columns: 1fr auto; }
   .guideBrowserBar > span { display: none; }

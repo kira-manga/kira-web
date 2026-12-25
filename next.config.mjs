@@ -6,6 +6,9 @@ const publicApiOrigin = (() => {
   }
 })();
 
+const upgradeInsecureRequests =
+  process.env.KIRA_WEB_PRODUCTION === 'true' || publicApiOrigin.startsWith('https:');
+
 const contentSecurityPolicy = [
   "default-src 'self'",
   "style-src 'self' 'unsafe-inline'",
@@ -17,7 +20,7 @@ const contentSecurityPolicy = [
   "base-uri 'self'",
   "frame-ancestors 'none'",
   "form-action 'self'",
-  "upgrade-insecure-requests",
+  ...(upgradeInsecureRequests ? ['upgrade-insecure-requests'] : []),
 ].join('; ');
 
 const securityHeaders = [

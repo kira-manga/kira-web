@@ -50,7 +50,7 @@ export default async function TutorialPage({ params }: TutorialPageProps) {
     return (
       <article className={styles.articlePage}>
         <div className={`${styles.articleLayout} shell`}>
-          <div className={`${styles.articleContent} ${styles.emptyState}`} aria-live="polite">
+          <div className={`${styles.articleContent} ${styles.emptyState} ${styles.articleUnavailable}`} aria-live="polite">
             <BookIcon />
             <h1><LocalizedText en={tutorialsPageCopy.article.unavailableTitle.en} ar={tutorialsPageCopy.article.unavailableTitle.ar} /></h1>
             <p><LocalizedText en={tutorialsPageCopy.article.unavailableDescription.en} ar={tutorialsPageCopy.article.unavailableDescription.ar} /></p>
@@ -97,7 +97,7 @@ function TutorialArticle({ tutorial, tutorialList }: { tutorial: Tutorial; tutor
               );
             })}
           </nav>
-          <Link className={styles.sidebarSupport} href="/support"><LocalizedText en={copy.stillNeedHelp.en} ar={copy.stillNeedHelp.ar} /><span><LocalizedText en={copy.openSupport.en} ar={copy.openSupport.ar} /> <ArrowIcon /></span></Link>
+          <Link className={styles.sidebarSupport} href="/support"><LocalizedText en={copy.stillNeedHelp.en} ar={copy.stillNeedHelp.ar} /><span className={styles.sidebarSupportAction}><LocalizedText en={copy.openSupport.en} ar={copy.openSupport.ar} /> <ArrowIcon /></span></Link>
         </aside>
 
         <div className={styles.articleContent}>

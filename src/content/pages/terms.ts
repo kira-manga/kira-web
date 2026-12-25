@@ -75,6 +75,7 @@ export const termsPageContent = {
     },
     {
       id: 'reports',
+      number: '06',
       title: 'Reports and complaints',
       blocks: [{
         kind: 'paragraph',
@@ -82,6 +83,8 @@ export const termsPageContent = {
       }],
     },
     {
+      id: 'service-changes',
+      number: '07',
       title: 'Service changes',
       blocks: [{
         kind: 'paragraph',
@@ -90,7 +93,7 @@ export const termsPageContent = {
     },
     {
       id: 'liability',
-      number: '06',
+      number: '08',
       title: 'Disclaimers and liability',
       tocLabel: 'Disclaimers',
       blocks: [{
@@ -100,6 +103,7 @@ export const termsPageContent = {
     },
     {
       id: 'accounts',
+      number: '09',
       title: 'Accounts and access',
       blocks: [{
         kind: 'paragraph',
@@ -107,6 +111,8 @@ export const termsPageContent = {
       }],
     },
     {
+      id: 'contact',
+      number: '10',
       title: 'Contact',
       blocks: [{
         kind: 'paragraph',

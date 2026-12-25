@@ -37,3 +37,5 @@ jobs:
         run: npm run verify
       - name: Tutorial counts and Phase 2 hardening regression checks
         run: npm run test:tutorial-counts && npm run test:phase2
+      - name: Tutorial transport and cache regression checks
+        run: npm run test:tutorial-transport && npm run test:tutorial-cache

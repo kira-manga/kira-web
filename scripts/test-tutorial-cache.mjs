@@ -70,7 +70,7 @@ async function productionRegression() {
     categories: '/api/v1/tutorial-categories', detail: '/api/v1/tutorials/steady-guide',
     archive: '/api/v1/tutorials/archive-guide',
   };
-  const staticRoutes = ['/', '/activate', '/tutorials', '/guide', '/support', '/privacy', '/terms', '/takedown', '/data-deletion'];
+  const staticRoutes = ['/', '/activate/', '/tutorials/', '/guide/', '/support/', '/privacy/', '/terms/', '/takedown/', '/data-deletion/'];
   const unavailable = {
     home: 'Tutorial previews are temporarily unavailable.',
     library: 'Tutorials are temporarily unavailable.',
@@ -241,7 +241,7 @@ async function productionRegression() {
     assert.ok(result.library.text.includes(`<h3>CACHE DETAIL ${value}</h3>`));
     assert.match(result.library.text, new RegExp(`<button\\b[^>]*>CACHE CATEGORY ${value}</button>`));
     assert.ok(!result.library.text.includes(unavailable.library));
-    assert.ok(sitemapRoutes(result.sitemap.text).includes(`/tutorials/catalog-${value.toLowerCase()}`));
+    assert.ok(sitemapRoutes(result.sitemap.text).includes(`/tutorials/catalog-${value.toLowerCase()}/`));
     assertDetail(result.detail, `CACHE DETAIL ${value}`);
   }
   function assertEmptyCollections(result) {
@@ -397,7 +397,7 @@ async function productionRegression() {
       assert.equal((await cacheSnapshot()).size, 0, 'Cold failures, including collection404, must not seed cache');
       assert.ok(serverLogs.slice(logStart).includes(`Tutorial API unavailable (${mode})`));
       assert.ok(!serverLogs.includes(bodyMarker), 'Cold failure logged response content');
-      if (transportOnly) await transportCleanup(requestStart, mode, [api.full, api.featured, api.categories, api.detail]);
+      if (transportOnly) await transportCleanup(requestStart, mode, [api.full, api.featured, api.categories]);
       overrides.clear();
     }
     console.log(transportOnly
@@ -414,38 +414,38 @@ async function productionRegression() {
     });
     const coldMissingStart = upstreamRequests.length;
     assertNotFound(await page('/tutorials/cold-missing/'));
-    let lastColdDiagnostic;
-    const initial = await until('only attributable cold negatives added; every warmed positive unchanged', async () => {
-      const snapshot = await cacheSnapshot();
-      const requests = upstreamRequests.slice(coldMissingStart);
-      const added = [...snapshot].filter(([cacheKey]) => !positive.has(cacheKey));
-      const diagnostic = `${cacheDiagnostic(snapshot, familyKeys)}; upstream=${JSON.stringify({ total: requests.length,
-        entries: requests.slice(0, 12).map((request) => ({ ...request, url: String(request.url).slice(0, 200) })) })}`;
-      if (diagnostic !== lastColdDiagnostic) console.log(`CACHE cold-negative attribution (bounded): ${diagnostic}`);
-      lastColdDiagnostic = diagnostic;
-      assert.ok(requests.length > 0 && requests.every((request) => request.url === '/api/v1/tutorials/cold-missing'
-        && request.mode === 'ok' && request.completed && request.status === 404),
-        `Only completed exact-endpoint404s may occur in the isolated cold interval; actual: ${diagnostic}`);
-      for (const [cacheKey, value] of positive) {
-        assert.deepEqual(snapshot.get(cacheKey), value, `Cold detail404 must preserve each positive; actual: ${diagnostic}`);
-      }
-      assert.ok(added.length > 0 && added.length <= requests.length,
-        `Cold negative additions must be bounded by completed exact-endpoint404s; actual: ${diagnostic}`);
-      for (const [, value] of added) assert.deepEqual(value, { status: 'not-found' }, `Unexpected cold addition; actual: ${diagnostic}`);
-      assert.equal(snapshot.size, positive.size + added.length, `Cold detail404 must not remove keys; actual: ${diagnostic}`);
-      return snapshot;
-    });
-    const coldNegatives = new Map([...initial].filter(([cacheKey]) => !positive.has(cacheKey)));
-    console.log('PASS immediate cold recovery, distinct full/featured/category fixtures, and authoritative cold detail404.');
-    console.log(`PASS cold detail404 HTTP/noindex: ${coldNegatives.size} attributable negative keys; all ${positive.size} positive keys unchanged.`);
+    const initial = await cacheSnapshot();
+    const coldRequests = upstreamRequests.slice(coldMissingStart);
+    const coldAdded = [...initial].filter(([cacheKey]) => !positive.has(cacheKey));
+    const coldDiagnostic = `${cacheDiagnostic(initial, familyKeys)}; upstream=${JSON.stringify({ total: coldRequests.length,
+      entries: coldRequests.slice(0, 12).map((request) => ({ ...request, url: String(request.url).slice(0, 200) })) })}`;
+    console.log(`CACHE cold-unseen membership gate (bounded): ${coldDiagnostic}`);
+    assert.equal(coldRequests.length, 0,
+      `Cold unseen slug must short-circuit via getTutorials() membership gate with 0 upstream detail requests; actual: ${coldDiagnostic}`);
+    assert.equal(coldAdded.length, 0,
+      `Cold unseen slug must not add negative cache entries; actual: ${coldDiagnostic}`);
+    assert.deepEqual(initial, positive,
+      `Cold unseen slug must preserve every warmed positive cache entry; actual: ${coldDiagnostic}`);
+    console.log('PASS immediate cold recovery, distinct full/featured/category fixtures, and membership-gated cold unseen 404.');
+    console.log(`PASS cold unseen 404 HTTP/noindex: 0 upstream detail requests, 0 negative cache keys; all ${positive.size} positive keys unchanged.`);
 
     if (transportOnly) {
       const unseen = ['transport-unseen-one', 'transport-unseen-two', 'transport-unseen-three'];
-      const endpoints = unseen.map((slug) => `${api.full}/${slug}`);
-      for (const endpoint of endpoints) overrides.set(endpoint, 'timeout');
+      const unseenEndpoints = unseen.map((slug) => `${api.full}/${slug}`);
+      for (const endpoint of unseenEndpoints) overrides.set(endpoint, 'timeout');
+      const unseenStart = upstreamRequests.length;
+      const unseenResults = await Promise.all(unseen.map((slug) => page(`/tutorials/${slug}/`)));
+      for (const result of unseenResults) assertNotFound(result);
+      assert.equal(upstreamRequests.slice(unseenStart).length, 0,
+        'Concurrent unseen slugs must short-circuit with 0 upstream requests');
+      assert.deepEqual(await cacheSnapshot(), initial, 'Concurrent unseen slugs must not add entries');
+
+      const listedUncached = ['featured-guide', 'catalog-a'];
+      const listedEndpoints = listedUncached.map((slug) => `${api.full}/${slug}`);
+      for (const endpoint of listedEndpoints) overrides.set(endpoint, 'timeout');
       const start = upstreamRequests.length;
       const [healthy, ...unavailableDetails] = await Promise.all([
-        views(), ...unseen.map((slug) => page(`/tutorials/${slug}/`)),
+        views(), ...listedUncached.map((slug) => page(`/tutorials/${slug}/`)),
       ]);
       assertAvailable(healthy, 'A');
       for (const result of unavailableDetails) {
@@ -453,10 +453,10 @@ async function productionRegression() {
         assert.ok(result.text.includes(unavailable.detail));
         assert.ok(result.text.includes('<main id="main-content">'));
       }
-      await transportCleanup(start, 'timeout', endpoints);
-      assert.deepEqual(await cacheSnapshot(), initial, 'Concurrent unseen failures must not add entries or poison accepted data');
+      await transportCleanup(start, 'timeout', listedEndpoints);
+      assert.deepEqual(await cacheSnapshot(), initial, 'Concurrent listed-slug timeouts must not add entries or poison accepted data');
       overrides.clear();
-      console.log('PASS concurrent unseen-slug timeouts: all observed peers closed; cached A pages/metadata and persisted entries intact.');
+      console.log('PASS concurrent unseen-slug short-circuit and listed-slug timeouts: all observed peers closed; cached A pages/metadata and persisted entries intact.');
     }
 
     const staleFailures = transportOnly ? transportFailures : ['network', 'http', 'json', 'schema'];
@@ -483,9 +483,13 @@ async function productionRegression() {
     mode = 'ok';
     revision = 'B';
     overrides.set(api.archive, 'not-found');
-    // The narrow mode shares this expiry for successful empties as well as B/detail404 recovery.
-    if (transportOnly) for (const endpoint of [api.full, api.featured]) overrides.set(endpoint, 'empty');
-    await views(true); // First stale response is permitted to show A.
+    // The narrow mode verifies empty-collection caching on featured while keeping full in revision B
+    // so steady-guide remains admitted by the getTutorials() membership gate.
+    if (transportOnly) overrides.set(api.featured, 'empty');
+    // Request archive first while stale full (A) still lists it so archive's detail key
+    // refreshes deterministically to authoritative not-found while full refreshes to B.
+    await page('/tutorials/archive-guide/');
+    await views(false); // First stale response is permitted to show A.
     let lastRecoveryDiagnostic;
     const acceptedB = await until('B replacements and authoritative archive404 at every original family key', async () => {
       const snapshot = await cacheSnapshot();
@@ -503,30 +507,31 @@ async function productionRegression() {
       }
       for (const categoryKey of familyKeys.categories) assert.equal(snapshot.get(categoryKey).data[0].label.en, 'CACHE CATEGORY B');
       for (const fullKey of familyKeys.full) {
-        if (transportOnly) assert.deepEqual(snapshot.get(fullKey), { status: 'ok', data: [] });
-        else assert.ok(snapshot.get(fullKey).data.some((item) => item.slug === 'catalog-b'));
+        assert.ok(snapshot.get(fullKey).data.some((item) => item.slug === 'catalog-b'));
+        assert.ok(!snapshot.get(fullKey).data.some((item) => item.slug === 'archive-guide'));
       }
       for (const archiveKey of familyKeys.archive) assert.deepEqual(snapshot.get(archiveKey), { status: 'not-found' });
-      for (const [cacheKey, value] of coldNegatives) assert.deepEqual(snapshot.get(cacheKey), value);
       return snapshot;
     });
     const recovered = await views(true);
     if (transportOnly) {
       assertDetail(recovered.detail, 'CACHE DETAIL B');
-      assertEmptyCollections(recovered);
+      assert.equal(recovered.home.status, 200);
+      assert.ok(!preview(recovered.home.text).includes('CACHE FEATURED'));
+      assert.ok(sitemapRoutes(recovered.sitemap.text).includes('/tutorials/catalog-b/'));
     } else assertAvailable(recovered, 'B');
-    assert.ok(!sitemapRoutes(recovered.sitemap.text).includes('/tutorials/catalog-a'));
+    assert.ok(!sitemapRoutes(recovered.sitemap.text).includes('/tutorials/catalog-a/'));
     assertNotFound(recovered.archive);
     if (transportOnly) {
       assert.ok(!serverLogs.includes(bodyMarker));
-      console.log('PASS same-key A→B detail/metadata/category, successful empty collections, and completed A→404 archive replacement.');
+      console.log('PASS same-key A→B detail/metadata/category, successful empty featured collection, and completed A→404 archive replacement.');
       console.log(`PASS transport-only production cache regression: one build/expiry reused; ${upstreamRequests.length} fixture requests.`);
       return;
     }
     console.log('PASS same-key A→B detail/metadata and catalog/home recovery; completed A→404 archive replacement.');
 
     // Successful replacements refresh their TTL. One second shared interval is
-    // necessary to prove B→empty and an expired negative entry surviving an outage.
+    // necessary to prove B→empty and removed slugs staying 404 through an outage.
     console.log('Waiting one real 61s expiry for successful-empty and stale-negative controls.');
     await delay(61_000, undefined, { signal: abort.signal });
     overrides.set(api.full, 'empty');
@@ -534,9 +539,10 @@ async function productionRegression() {
     overrides.set(api.detail, 'not-found');
     overrides.set(api.archive, 'http');
     const negativeStart = upstreamRequests.length;
-    const negativeLogStart = serverLogs.length;
+    // Request steady-guide first while stale full (B) still lists it so detail refreshes to not-found
+    // while full refreshes to empty; archive-guide is already absent from full (B).
+    await page('/tutorials/steady-guide/');
     await views(true);
-    await failedRefreshes(negativeStart, negativeLogStart, 'http', familyKeys, ['archive']);
     let lastEmptyDiagnostic;
     await until('successful empties and B→404 overwrite old positive values', async () => {
       const snapshot = await cacheSnapshot();
@@ -548,15 +554,17 @@ async function productionRegression() {
       for (const featuredKey of familyKeys.featured) assert.deepEqual(snapshot.get(featuredKey), { status: 'ok', data: [] });
       for (const detailKey of familyKeys.detail) assert.deepEqual(snapshot.get(detailKey), { status: 'not-found' });
       for (const archiveKey of familyKeys.archive) assert.deepEqual(snapshot.get(archiveKey), { status: 'not-found' });
-      for (const [cacheKey, value] of coldNegatives) assert.deepEqual(snapshot.get(cacheKey), value);
       for (const categoryKey of familyKeys.categories) assert.deepEqual(snapshot.get(categoryKey), acceptedB.get(categoryKey));
     });
+    const archiveUpstreamCalls = upstreamRequests.slice(negativeStart).filter((request) => request.url === api.archive);
+    assert.equal(archiveUpstreamCalls.length, 0,
+      'Removed slug must stay gated at 404 without hitting upstream during 503 outage');
     const empty = await views(true);
     assertEmptyCollections(empty);
     assertNotFound(empty.detail);
     assertNotFound(empty.archive);
     assert.ok(!serverLogs.includes(bodyMarker));
-    console.log('PASS successful empty replacement, B→404, and expired cached404 retained through later 503 (no resurrection).');
+    console.log('PASS successful empty replacement, B→404, and membership-gated 404 retained through later 503 (no resurrection).');
     console.log(`PASS production tutorial cache regression: one build reused; ${upstreamRequests.length} fixture requests.`);
   } catch (error) {
     console.error('Standalone output (last 6000 characters):\n', serverLogs.slice(-6000));
