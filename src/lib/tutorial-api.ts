@@ -1,5 +1,6 @@
 import { unstable_cache } from 'next/cache';
 import { connection } from 'next/server';
+import { cache } from 'react';
 
 import type { LocalizedCopy } from '@/content/types';
 import { fetchTutorialJson, TutorialTransportFailure, type TutorialTransportFailureKind } from './server-tutorial-transport';
@@ -65,6 +66,22 @@ export interface Tutorial {
   revision: number;
 }
 
+export interface TutorialLibraryCategory {
+  slug: string;
+  label: LocalizedCopy;
+}
+
+export interface TutorialLibraryItem {
+  slug: string;
+  category: TutorialLibraryCategory;
+  title: LocalizedCopy;
+  summary: LocalizedCopy;
+  duration: LocalizedCopy;
+  level: LocalizedCopy;
+  cover: TutorialMediaSlot;
+  stepCount: number;
+}
+
 type CachedTutorialResult<T> =
   | { status: 'ok'; data: T }
   | { status: 'not-found' };
@@ -76,11 +93,11 @@ const publicApiUrl = (process.env.NEXT_PUBLIC_KIRA_API_URL ?? 'http://localhost:
 const MEDIA_PATH_PREFIX = '/api/v1/tutorial-media/';
 
 export async function getTutorialCategories(): Promise<TutorialFetchResult<TutorialCategory[]>> {
-  return request({ kind: 'categories' }, categoryArray);
+  return request({ kind: 'categories' });
 }
 
 export async function getTutorials(options: { category?: string; featured?: boolean } = {}): Promise<TutorialFetchResult<Tutorial[]>> {
-  return request({ kind: 'tutorials', category: options.category, featured: options.featured }, tutorialArray);
+  return request({ kind: 'tutorials', category: options.category, featured: options.featured });
 }
 
 export async function getTutorial(slug: string): Promise<TutorialFetchResult<Tutorial>> {
@@ -96,7 +113,7 @@ export async function getTutorial(slug: string): Promise<TutorialFetchResult<Tut
   if (tutorials.status !== 'ok' || !tutorials.data.some((item) => item.slug === slug)) {
     return { status: 'not-found' };
   }
-  return request({ kind: 'tutorial', slug }, tutorial);
+  return request({ kind: 'tutorial', slug });
 }
 
 type TutorialFailureKind = TutorialTransportFailureKind | 'schema';
@@ -125,7 +142,7 @@ async function fetchValidated<T>(resource: TutorialRequest, validate: (value: un
   }
 }
 
-async function request<T>(resource: TutorialRequest, validate: (value: unknown) => T): Promise<TutorialFetchResult<T>> {
+async function executeRequest<T>(resource: TutorialRequest, validate: (value: unknown) => T): Promise<TutorialFetchResult<T>> {
   // Outside both catches and the cached callback: do not swallow Next's dynamic
   // rendering control flow or bake a backend-less build's unavailable UI into ISR.
   await connection();
@@ -141,6 +158,33 @@ async function request<T>(resource: TutorialRequest, validate: (value: unknown) 
     console.error(error instanceof TutorialApiFailure ? error.message : 'Tutorial API unavailable (cache)');
     return { status: 'unavailable' };
   }
+}
+
+const cachedCategories = cache(() => executeRequest({ kind: 'categories' }, categoryArray));
+
+const cachedTutorials = cache((categoryFilter: string, featuredFilter: string) =>
+  executeRequest(
+    {
+      kind: 'tutorials',
+      category: categoryFilter || undefined,
+      featured: featuredFilter === 'true' ? true : featuredFilter === 'false' ? false : undefined,
+    },
+    tutorialArray,
+  ),
+);
+
+const cachedTutorial = cache((slug: string) => executeRequest({ kind: 'tutorial', slug }, tutorial));
+
+function request(resource: { kind: 'categories' }): Promise<TutorialFetchResult<TutorialCategory[]>>;
+function request(resource: { kind: 'tutorials'; category?: string; featured?: boolean }): Promise<TutorialFetchResult<Tutorial[]>>;
+function request(resource: { kind: 'tutorial'; slug: string }): Promise<TutorialFetchResult<Tutorial>>;
+function request(resource: TutorialRequest): Promise<TutorialFetchResult<TutorialCategory[] | Tutorial[] | Tutorial>> {
+  if (resource.kind === 'categories') return cachedCategories();
+  if (resource.kind === 'tutorial') return cachedTutorial(resource.slug);
+  return cachedTutorials(
+    resource.category ?? '',
+    resource.featured === undefined ? '' : String(resource.featured),
+  );
 }
 
 function object(value: unknown, path: string): Record<string, unknown> {
@@ -167,37 +211,35 @@ export function validateMediaAssetUrl(rawUrl: string, path: string, baseUrl = pu
   const normalizedBase = baseUrl.replace(/\/$/, '');
   const expectedOrigin = new URL(normalizedBase).origin;
 
-  if (rawUrl.startsWith('/')) {
-    if (rawUrl.startsWith('//') || !rawUrl.startsWith(MEDIA_PATH_PREFIX) || rawUrl.includes('\\')) {
-      throw new Error(`${path}.url must be a valid tutorial media path`);
-    }
-    const resolved = new URL(rawUrl, expectedOrigin);
-    if (
-      (resolved.protocol !== 'http:' && resolved.protocol !== 'https:')
-      || resolved.origin !== expectedOrigin
-      || !resolved.pathname.startsWith(MEDIA_PATH_PREFIX)
-      || resolved.pathname.length <= MEDIA_PATH_PREFIX.length
-    ) {
-      throw new Error(`${path}.url must resolve within ${MEDIA_PATH_PREFIX}`);
-    }
-    return `${normalizedBase}${rawUrl}`;
+  if (
+    rawUrl.includes('\\')
+    || rawUrl.startsWith('//')
+    || (!rawUrl.startsWith('/') && !/^https?:\/\//i.test(rawUrl))
+  ) {
+    throw new Error(`${path}.url must be a valid tutorial media URL`);
   }
 
   let parsed: URL;
   try {
-    parsed = new URL(rawUrl);
+    parsed = new URL(rawUrl, expectedOrigin);
   } catch {
     throw new Error(`${path}.url must be an absolute URL or ${MEDIA_PATH_PREFIX} path`);
   }
+
   if (
     (parsed.protocol !== 'http:' && parsed.protocol !== 'https:')
     || parsed.origin !== expectedOrigin
     || parsed.username
     || parsed.password
+    || !parsed.pathname.startsWith(MEDIA_PATH_PREFIX)
+    || parsed.pathname.length <= MEDIA_PATH_PREFIX.length
+    || parsed.search
+    || parsed.hash
   ) {
-    throw new Error(`${path}.url must use http/https on the configured public API origin`);
+    throw new Error(`${path}.url must resolve within ${expectedOrigin}${MEDIA_PATH_PREFIX}`);
   }
-  return rawUrl;
+
+  return parsed.href;
 }
 
 function localized(value: unknown, path: string): LocalizedCopy {

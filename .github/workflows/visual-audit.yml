@@ -22,7 +22,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: '22'
+          node-version: '24'
           cache: npm
       - name: Install Arabic system fonts
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-core
@@ -48,3 +48,4 @@ jobs:
           name: kira-web-visual-audit
           path: artifacts/visual-audit
           retention-days: 14
+          if-no-files-found: error

@@ -12,6 +12,10 @@ for (const file of ['server.js', 'package.json', 'public/.well-known/assetlinks.
   'public/.well-known/apple-app-site-association', 'public/kira-release.json', 'public/assets/brand/kira-logo.svg']) {
   await access(path.join(standalone, file));
 }
+for (const forbiddenPublicFile of ['public/_headers', 'public/_redirects']) {
+  const exists = await access(path.join(standalone, forbiddenPublicFile)).then(() => true, () => false);
+  if (exists) throw new Error(`Obsolete static host file must not exist in standalone output: ${forbiddenPublicFile}`);
+}
 await access(path.join(root, '.next/static'));
 
 const tutorialSource = await readFile(path.join(root, 'src/content/tutorials.ts'), 'utf8');

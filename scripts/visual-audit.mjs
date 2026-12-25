@@ -31,6 +31,9 @@ const DOC_COMBOS = [
   { id: 'dark-ar', theme: 'dark', lang: 'ar' },
 ];
 
+const LIGHT_AR_COMBO = { id: 'light-ar', theme: 'light', lang: 'ar' };
+const REPRESENTATIVE_LIGHT_AR_DOC_IDS = new Set(['activate', 'guide', 'privacy', 'support']);
+
 const DEGRADED_COMBOS = [
   { id: 'dark-en', theme: 'dark', lang: 'en' },
   { id: 'dark-ar', theme: 'dark', lang: 'ar' },
@@ -524,6 +527,32 @@ async function waitForVisibleImagesAndFonts(page) {
   });
 }
 
+async function assertNoStickyOverlap(page, selectors, label) {
+  const result = await page.evaluate(async (selectorList) => {
+    window.scrollTo(0, 900);
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const nav = document.querySelector('header.siteHeader .nav');
+    const navBottom = nav ? nav.getBoundingClientRect().bottom : 0;
+    const checked = selectorList.map((selector) => {
+      const el = document.querySelector(selector);
+      if (!el) return { selector, found: false, top: null, navBottom };
+      const rect = el.getBoundingClientRect();
+      return { selector, found: true, top: rect.top, navBottom };
+    });
+    window.scrollTo(0, 0);
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    return checked;
+  }, selectors);
+
+  for (const entry of result) {
+    assert.equal(entry.found, true, `${label}: expected sticky element matching ${entry.selector}`);
+    assert.ok(
+      entry.top >= entry.navBottom - 1,
+      `${label}: sticky element ${entry.selector} overlapped fixed header (top=${entry.top}, navBottom=${entry.navBottom})`,
+    );
+  }
+}
+
 async function captureScenario({
   browser,
   origin,
@@ -536,6 +565,7 @@ async function captureScenario({
   relativeFile,
   action,
   verify,
+  afterScreenshot,
 }) {
   const viewport = VIEWPORTS[viewportName];
   const fullPath = path.join(outputDir, relativeFile);
@@ -550,6 +580,7 @@ async function captureScenario({
   const pageErrors = [];
   const consoleErrors = [];
   const failedAssets = [];
+  let closing = false;
 
   try {
     const page = await context.newPage();
@@ -567,6 +598,15 @@ async function captureScenario({
       if (!isExpectedNotFoundLog) {
         consoleErrors.push(text);
       }
+    });
+    page.on('requestfailed', (request) => {
+      if (closing) return;
+      const errorText = request.failure()?.errorText ?? 'requestfailed';
+      const url = request.url();
+      // Next.js App Router <Link> background RSC prefetches can be cancelled (ERR_ABORTED)
+      // when scrolling or navigating before the prefetch completes; ignore only those.
+      if (errorText === 'net::ERR_ABORTED' && /[?&]_rsc=/.test(url)) return;
+      failedAssets.push(`FAILED(${errorText}) ${url}`);
     });
     page.on('response', (response) => {
       const status = response.status();
@@ -630,6 +670,10 @@ async function captureScenario({
 
     await page.screenshot({ path: fullPath, fullPage: true });
 
+    if (afterScreenshot) {
+      await afterScreenshot(page);
+    }
+
     assert.deepEqual(pageErrors, [], `${relativeFile}: uncaught pageerror(s): ${pageErrors.join(' | ')}`);
     assert.deepEqual(consoleErrors, [], `${relativeFile}: unexpected console.error(s): ${consoleErrors.join(' | ')}`);
     assert.deepEqual(failedAssets, [], `${relativeFile}: failed asset response(s): ${failedAssets.join(' | ')}`);
@@ -646,6 +690,7 @@ async function captureScenario({
       ok: true,
     };
   } finally {
+    closing = true;
     await context.close();
   }
 }
@@ -700,6 +745,10 @@ async function main() {
     for (const entry of BILINGUAL_ROUTES) {
       for (const combo of ALL_COMBOS) {
         for (const viewportName of ['desktop', 'mobile']) {
+          const checkTutorialSticky =
+            entry.id === 'tutorial-detail'
+            && viewportName === 'desktop'
+            && (combo.id === 'dark-en' || combo.id === 'light-ar');
           tasks.push({
             origin: healthyInstance.origin,
             instance: 'healthy',
@@ -709,15 +758,31 @@ async function main() {
             lang: combo.lang,
             viewportName,
             relativeFile: `healthy/${entry.id}--${combo.id}--${viewportName}.png`,
+            verify: checkTutorialSticky
+              ? async (page) => {
+                  await assertNoStickyOverlap(
+                    page,
+                    ['aside[class*="articleSidebar"]', 'aside[class*="articleToc"]'],
+                    `tutorial-detail (${combo.id})`,
+                  );
+                }
+              : undefined,
           });
         }
       }
     }
 
-    // 2. All 7 document routes x 3 combos x 2 viewports = 42 PNGs
+    // 2. All 7 document routes x 3 combos (+ light-ar on representative doc routes) x 2 viewports = 50 PNGs
     for (const entry of DOCUMENT_ROUTES) {
-      for (const combo of DOC_COMBOS) {
+      const combos = REPRESENTATIVE_LIGHT_AR_DOC_IDS.has(entry.id)
+        ? [...DOC_COMBOS, LIGHT_AR_COMBO]
+        : DOC_COMBOS;
+      for (const combo of combos) {
         for (const viewportName of ['desktop', 'mobile']) {
+          const checkPrivacySticky =
+            entry.id === 'privacy'
+            && viewportName === 'desktop'
+            && (combo.id === 'dark-en' || combo.id === 'light-ar');
           tasks.push({
             origin: healthyInstance.origin,
             instance: 'healthy',
@@ -727,12 +792,21 @@ async function main() {
             lang: combo.lang,
             viewportName,
             relativeFile: `healthy/${entry.id}--${combo.id}--${viewportName}.png`,
+            verify: checkPrivacySticky
+              ? async (page) => {
+                  await assertNoStickyOverlap(
+                    page,
+                    ['.tableOfContents'],
+                    `privacy (${combo.id})`,
+                  );
+                }
+              : undefined,
           });
         }
       }
     }
 
-    // 3. Interactive states (8 PNGs)
+    // 3. Interactive states (8 PNGs) + interactive behavior assertions
     for (const combo of [
       { id: 'dark-en', theme: 'dark', lang: 'en' },
       { id: 'light-ar', theme: 'light', lang: 'ar' },
@@ -753,6 +827,19 @@ async function main() {
         verify: async (page) => {
           const isOpen = await page.locator('details.mobileMenu').evaluate((el) => el.hasAttribute('open'));
           assert.equal(isOpen, true, 'Mobile drawer must remain open for interactive screenshot');
+        },
+        afterScreenshot: async (page) => {
+          await page.keyboard.press('Escape');
+          await page.waitForFunction(() => !document.querySelector('details.mobileMenu')?.hasAttribute('open'));
+          await page.locator('details.mobileMenu > summary').click();
+          await page.locator('details.mobileMenu[open] .mobileMenuPanel').waitFor({ state: 'visible' });
+          const panelBox = await page.locator('details.mobileMenu[open] .mobileMenuPanel').boundingBox();
+          assert.ok(panelBox, 'Expected visible mobile menu panel bounding box');
+          await page.mouse.click(
+            Math.round(VIEWPORTS.mobile.width / 2),
+            Math.min(VIEWPORTS.mobile.height - 20, Math.ceil(panelBox.y + panelBox.height + 40)),
+          );
+          await page.waitForFunction(() => !document.querySelector('details.mobileMenu')?.hasAttribute('open'));
         },
       });
 
@@ -777,6 +864,28 @@ async function main() {
         verify: async (page) => {
           const pressed = await page.locator('#inside-kira [role="group"] button').nth(3).getAttribute('aria-pressed');
           assert.equal(pressed, 'true', 'ReaderShowcase tab 4 must be active');
+        },
+        afterScreenshot: async (page) => {
+          const pauseButton = page.locator('#inside-kira button[class*="tourToggle"]');
+          assert.equal(await pauseButton.getAttribute('aria-pressed'), 'false', 'Pause toggle must start unpressed');
+          await pauseButton.click();
+          assert.equal(await pauseButton.getAttribute('aria-pressed'), 'true', 'Pause toggle must reflect paused state');
+          const hasPausedAttr = await page
+            .locator('#inside-kira [class*="productWindow"]')
+            .evaluate((el) => el.hasAttribute('data-paused'));
+          assert.equal(hasPausedAttr, true, 'Product window must expose data-paused when manually paused');
+          await pauseButton.click();
+          assert.equal(await pauseButton.getAttribute('aria-pressed'), 'false', 'Pause toggle must resume cleanly');
+
+          if (combo.id === 'dark-en') {
+            const prefButtons = page.locator('.headerActions .preferenceControls button');
+            await prefButtons.nth(0).click();
+            await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
+            await prefButtons.nth(1).click();
+            await page.waitForFunction(
+              () => document.documentElement.dataset.lang === 'ar' && document.documentElement.dir === 'rtl',
+            );
+          }
         },
       });
     }
@@ -804,6 +913,29 @@ async function main() {
             const cardCount = await page.locator('[data-kira-tutorials="available"] a[href^="/tutorials/"]').count();
             assert.equal(cardCount, 0, 'Empty search must show 0 tutorial cards');
           },
+          afterScreenshot:
+            combo.id === 'dark-en' && viewportName === 'desktop'
+              ? async (page) => {
+                  await page.locator('[data-kira-tutorials="available"] [class*="emptyState"] button').click();
+                  await page.waitForFunction(() => {
+                    const container = document.querySelector('[data-kira-tutorials="available"]');
+                    return container !== null && container.querySelectorAll('a[href^="/tutorials/"]').length === 4;
+                  });
+                  const filterButtons = page.locator('[data-kira-tutorials="available"] [role="group"] button');
+                  await filterButtons.nth(1).click();
+                  assert.equal(await filterButtons.nth(1).getAttribute('aria-pressed'), 'true');
+                  await page.waitForFunction(() => {
+                    const container = document.querySelector('[data-kira-tutorials="available"]');
+                    return container !== null && container.querySelectorAll('a[href^="/tutorials/"]').length === 1;
+                  });
+                  await filterButtons.nth(0).click();
+                  assert.equal(await filterButtons.nth(0).getAttribute('aria-pressed'), 'true');
+                  await page.waitForFunction(() => {
+                    const container = document.querySelector('[data-kira-tutorials="available"]');
+                    return container !== null && container.querySelectorAll('a[href^="/tutorials/"]').length === 4;
+                  });
+                }
+              : undefined,
         });
       }
     }

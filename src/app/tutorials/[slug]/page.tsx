@@ -6,6 +6,7 @@ import { useId } from 'react';
 import { ArrowIcon, BookIcon, CheckIcon } from '@/components/ui/icons';
 import { LocalizedText } from '@/components/ui/localized-text';
 import { TutorialMediaImage } from '@/components/tutorials/tutorial-media-image';
+import { siteConfig } from '@/content/site';
 import { tutorialsPageCopy } from '@/content/tutorials';
 import { getTutorial, getTutorials, isValidTutorialSlug, type Tutorial, type TutorialMediaSlot } from '@/lib/tutorial-api';
 
@@ -18,11 +19,30 @@ interface TutorialPageProps {
 export async function generateMetadata({ params }: TutorialPageProps): Promise<Metadata> {
   const { slug } = await params;
   const result = await getTutorial(slug);
-  if (result.status !== 'ok') return { title: tutorialsPageCopy.metadata.title };
+  if (result.status !== 'ok') {
+    return {
+      title: tutorialsPageCopy.metadata.title,
+      robots: { index: false, follow: true },
+    };
+  }
+  const fullTitle = `${result.data.title.en} — ${siteConfig.name}`;
+  const canonical = `/tutorials/${result.data.slug}`;
   return {
     title: result.data.title.en,
     description: result.data.summary.en,
-    alternates: { canonical: `/tutorials/${result.data.slug}` },
+    alternates: { canonical },
+    openGraph: {
+      type: 'article',
+      url: `${canonical}/`,
+      siteName: siteConfig.name,
+      title: fullTitle,
+      description: result.data.summary.en,
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: fullTitle,
+      description: result.data.summary.en,
+    },
   };
 }
 
@@ -81,7 +101,7 @@ function TutorialArticle({ tutorial, tutorialList }: { tutorial: Tutorial; tutor
           </span>
           <Link className={styles.sidebarHome} href="/tutorials"><BookIcon /><LocalizedText en={copy.allTutorials.en} ar={copy.allTutorials.ar} /></Link>
           <p><LocalizedText en={copy.quickGuides.en} ar={copy.quickGuides.ar} /></p>
-          <nav>
+          <nav aria-labelledby={`${labelId}-tutorial-library`}>
             {tutorialList.map((item, index) => {
               const isActive = item.slug === tutorial.slug;
               return (
@@ -149,7 +169,7 @@ function TutorialArticle({ tutorial, tutorialList }: { tutorial: Tutorial; tutor
 
         <aside className={styles.articleToc} aria-labelledby={`${labelId}-tutorial-toc`}>
           <p id={`${labelId}-tutorial-toc`}><LocalizedText en={copy.inThisGuide.en} ar={copy.inThisGuide.ar} /></p>
-          <nav>
+          <nav aria-labelledby={`${labelId}-tutorial-toc`}>
             {tutorial.steps.map((step, index) => <a href={`#${step.id}`} key={step.id}><span>{String(index + 1).padStart(2, '0')}</span><LocalizedText en={step.title.en} ar={step.title.ar} /></a>)}
           </nav>
           <span className={styles.tocTime}><i /> <LocalizedText en={`${tutorial.duration.en} ${copy.readSuffix.en}`} ar={`${copy.readSuffix.ar} ${tutorial.duration.ar}`} /></span>

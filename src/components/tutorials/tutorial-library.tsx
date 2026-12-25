@@ -8,13 +8,13 @@ import { ArrowIcon, SearchIcon } from '@/components/ui/icons';
 import { LocalizedText } from '@/components/ui/localized-text';
 import { useKiraPreferences } from '@/components/ui/preferences';
 import { tutorialsPageCopy } from '@/content/tutorials';
-import type { Tutorial, TutorialCategory } from '@/lib/tutorial-api';
+import type { TutorialLibraryCategory, TutorialLibraryItem } from '@/lib/tutorial-api';
 import { formatTutorialCount } from '@/lib/tutorial-counts';
 import { TutorialMediaImage } from './tutorial-media-image';
 
 import styles from './tutorials.module.css';
 
-export function TutorialLibrary({ tutorials, categories }: { tutorials: Tutorial[]; categories: TutorialCategory[] }) {
+export function TutorialLibrary({ tutorials, categories }: { tutorials: TutorialLibraryItem[]; categories: TutorialLibraryCategory[] }) {
   const copy = tutorialsPageCopy.library;
   const { preferences } = useKiraPreferences();
   const [query, setQuery] = useState('');
@@ -121,7 +121,7 @@ export function TutorialLibrary({ tutorials, categories }: { tutorials: Tutorial
                   <p className={styles.cardSummary}>{tutorial.summary[language]}</p>
                   <div className={styles.cardFooter}>
                     <strong><LocalizedText en={copy.openGuide.en} ar={copy.openGuide.ar} /> <ArrowIcon /></strong>
-                    <small>{formatTutorialCount(tutorial.steps.length, language, copy.steps)}</small>
+                    <small>{formatTutorialCount(tutorial.stepCount, language, copy.steps)}</small>
                   </div>
                 </div>
               </Link>

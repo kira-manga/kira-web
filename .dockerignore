@@ -3,6 +3,11 @@
 .next
 node_modules
 out
+artifacts
+dist
+coverage
+.wrangler
+.DS_Store
 .env*
 *.log
 *.tsbuildinfo

@@ -380,6 +380,56 @@ async function productionRegression() {
     server.stderr.on('data', capture);
     await until('standalone startup', async () => assert.equal((await page('/robots.txt')).status, 200));
 
+    // Verify standalone HTTP security headers, redirect, CORP overrides, and asset caching.
+    {
+      const signal = AbortSignal.any([abort.signal, AbortSignal.timeout(10_000)]);
+      const privacyRes = await fetch(`${webOrigin}/privacy/`, { signal });
+      assert.equal(privacyRes.status, 200);
+      assert.equal(privacyRes.headers.get('x-powered-by'), null);
+      assert.equal(privacyRes.headers.get('x-content-type-options'), 'nosniff');
+      assert.equal(privacyRes.headers.get('x-frame-options'), 'DENY');
+      assert.equal(privacyRes.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
+      assert.equal(privacyRes.headers.get('cross-origin-opener-policy'), 'same-origin');
+      assert.equal(privacyRes.headers.get('cross-origin-resource-policy'), 'same-origin');
+      assert.ok((privacyRes.headers.get('permissions-policy') ?? '').includes('camera=()'));
+      const csp = privacyRes.headers.get('content-security-policy') ?? '';
+      assert.ok(csp.includes("connect-src 'self'"), `Unexpected connect-src in CSP: ${csp}`);
+      assert.ok(!/connect-src\s+'self'\s+https?:/.test(csp), `CSP connect-src must not expose API origin: ${csp}`);
+      assert.ok(csp.includes("base-uri 'none'"), `Expected base-uri 'none' in CSP: ${csp}`);
+      assert.ok(csp.includes("frame-ancestors 'none'"), `Expected frame-ancestors 'none' in CSP: ${csp}`);
+      assert.ok(csp.includes("object-src 'none'"), `Expected object-src 'none' in CSP: ${csp}`);
+      if (csp.includes('upgrade-insecure-requests')) {
+        assert.equal(
+          privacyRes.headers.get('strict-transport-security'),
+          'max-age=63072000; includeSubDomains',
+        );
+      }
+      await privacyRes.text();
+
+      const helpRedirect = await fetch(`${webOrigin}/video/help_video.mp4`, { redirect: 'manual', signal });
+      assert.equal(helpRedirect.status, 308);
+      assert.equal(new URL(helpRedirect.headers.get('location') ?? '', webOrigin).pathname, '/tutorials/');
+      await helpRedirect.text();
+
+      const ogRes = await fetch(`${webOrigin}/opengraph-image`, { signal });
+      assert.equal(ogRes.status, 200);
+      assert.equal(ogRes.headers.get('cross-origin-resource-policy'), 'cross-origin');
+      assert.ok((ogRes.headers.get('cache-control') ?? '').includes('max-age=86400'));
+      await ogRes.arrayBuffer();
+
+      const iconRes = await fetch(`${webOrigin}/icon.svg`, { signal });
+      assert.equal(iconRes.status, 200);
+      assert.equal(iconRes.headers.get('cross-origin-resource-policy'), 'cross-origin');
+      await iconRes.text();
+
+      const assetRes = await fetch(`${webOrigin}/assets/brand/kira-logo.svg`, { signal });
+      assert.equal(assetRes.status, 200);
+      assert.equal(assetRes.headers.get('cache-control'), 'public, max-age=86400, stale-while-revalidate=604800');
+      await assetRes.text();
+
+      console.log('PASS standalone HTTP security headers, /video/help_video.mp4 redirect, CORP overrides, and asset caching.');
+    }
+
     const coldFailures = transportOnly ? transportFailures : ['network', 'http', 'json', 'schema', 'collection404'];
     for (const failure of coldFailures) {
       mode = failure === 'collection404' ? 'http' : failure;

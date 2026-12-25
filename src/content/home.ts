@@ -85,6 +85,8 @@ export const homeCopy = {
     },
     windowTitle: { en: 'KIRA / PRODUCT TOUR', ar: 'كيرا / جولة في التطبيق' },
     switcherLabel: { en: 'Choose a Kira screen preview', ar: 'اختر معاينة لشاشة كيرا' },
+    pauseTour: { en: 'Pause tour', ar: 'إيقاف الجولة' },
+    resumeTour: { en: 'Resume tour', ar: 'استئناف الجولة' },
     tabs: [
       { key: 'discover', number: '01', label: { en: 'Discover', ar: 'اكتشف' } },
       { key: 'history', number: '02', label: { en: 'History', ar: 'السجل' } },
