@@ -8,13 +8,23 @@ import { ArrowIcon, SearchIcon } from '@/components/ui/icons';
 import { LocalizedText } from '@/components/ui/localized-text';
 import { useKiraPreferences } from '@/components/ui/preferences';
 import { tutorialsPageCopy } from '@/content/tutorials';
+import type { Language } from '@/content/types';
+import { localizePath } from '@/lib/locale';
 import type { TutorialLibraryCategory, TutorialLibraryItem } from '@/lib/tutorial-api';
 import { formatTutorialCount } from '@/lib/tutorial-counts';
 import { TutorialMediaImage } from './tutorial-media-image';
 
 import styles from './tutorials.module.css';
 
-export function TutorialLibrary({ tutorials, categories }: { tutorials: TutorialLibraryItem[]; categories: TutorialLibraryCategory[] }) {
+export function TutorialLibrary({
+  tutorials,
+  categories,
+  locale = 'en',
+}: {
+  tutorials: TutorialLibraryItem[];
+  categories: TutorialLibraryCategory[];
+  locale?: Language;
+}) {
   const copy = tutorialsPageCopy.library;
   const { preferences } = useKiraPreferences();
   const [query, setQuery] = useState('');
@@ -106,7 +116,7 @@ export function TutorialLibrary({ tutorials, categories }: { tutorials: Tutorial
         <div className={styles.tutorialGrid}>
           {visibleTutorials.map((tutorial, index) => {
             return (
-              <Link className={styles.tutorialCard} href={`/tutorials/${tutorial.slug}` as Route} key={tutorial.slug}>
+              <Link className={styles.tutorialCard} href={localizePath(`/tutorials/${tutorial.slug}`, locale) as Route} key={tutorial.slug}>
                 <div className={styles.cardMedia}>
                   <TutorialMediaImage media={tutorial.cover} />
                   <span className={styles.cardIndex}>{String(index + 1).padStart(2, '0')}</span>

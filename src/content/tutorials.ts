@@ -5,6 +5,10 @@ export const tutorialsPageCopy = {
     title: 'Tutorials',
     description: 'Short visual guides for setting up Kira, finding manga, reading offline, and personalizing the app.',
   },
+  arabicMetadata: {
+    title: 'الشروحات',
+    description: 'شروحات قصيرة ومرئية لإعداد كيرا، اكتشاف المانجا، القراءة دون إنترنت، وتخصيص التطبيق.',
+  },
   hero: {
     eyebrow: { en: 'KIRA HELP CENTER', ar: 'مركز مساعدة كيرا' },
     title: {

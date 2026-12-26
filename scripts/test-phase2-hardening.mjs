@@ -88,6 +88,20 @@ const {
   TUTORIAL_SLUG_PATTERN,
 } = await loadTypeScript('../src/lib/tutorial-cache-key.ts');
 const { buildSitemapEntries, formatSitemapUrl } = await loadTypeScript('../src/lib/sitemap-entries.ts');
+const {
+  LOCALE_HEADER,
+  localeFromPathname,
+  stripLocalePrefix,
+  localizePath,
+  buildAlternates,
+} = await loadTypeScript('../src/lib/locale.ts');
+const {
+  NONCE_HEADER,
+  resolvePublicApiOrigin,
+  shouldUpgradeInsecureRequests,
+  generateNonce,
+  buildContentSecurityPolicy,
+} = await loadTypeScript('../src/lib/csp.ts');
 
 test('tutorial slug validation enforces lowercase hyphenated pattern and 96-character bound', () => {
   assert.equal(MAX_TUTORIAL_SLUG_LENGTH, 96);
@@ -199,11 +213,12 @@ test('preferences storage writes are guarded by try/catch before dispatching eve
   );
 });
 
-test('sitemap appends trailing slashes to all non-root routes and next.config disables X-Powered-By', () => {
+test('sitemap appends trailing slashes, includes /ar/ locale routes with hreflang alternates, and next.config disables X-Powered-By', () => {
   assert.equal(nextConfig.trailingSlash, true);
   assert.equal(nextConfig.poweredByHeader, false);
 
   assert.equal(formatSitemapUrl('https://kiramanga.me', ''), 'https://kiramanga.me');
+  assert.equal(formatSitemapUrl('https://kiramanga.me', '/ar'), 'https://kiramanga.me/ar/');
   assert.equal(formatSitemapUrl('https://kiramanga.me/', '/activate'), 'https://kiramanga.me/activate/');
   assert.equal(formatSitemapUrl('https://kiramanga.me', '/tutorials/read-offline'), 'https://kiramanga.me/tutorials/read-offline/');
 
@@ -211,16 +226,32 @@ test('sitemap appends trailing slashes to all non-root routes and next.config di
   assert.equal(entries[0].url, 'https://kiramanga.me');
   assert.equal(entries[0].priority, 1);
   assert.equal(entries[0].changeFrequency, 'weekly');
+  assert.deepEqual(entries[0].alternates?.languages, {
+    en: 'https://kiramanga.me',
+    ar: 'https://kiramanga.me/ar/',
+    'x-default': 'https://kiramanga.me',
+  });
+
+  const arHome = entries.find((entry) => entry.url === 'https://kiramanga.me/ar/');
+  assert.ok(arHome, 'Sitemap must include /ar/ home entry');
+  assert.deepEqual(arHome.alternates?.languages, entries[0].alternates?.languages);
 
   const nonRoot = entries.slice(1);
-  assert.ok(nonRoot.length >= 10);
+  assert.ok(nonRoot.length >= 21);
   for (const entry of nonRoot) {
     assert.ok(entry.url.endsWith('/'), `Non-root sitemap URL must end with '/': ${entry.url}`);
+    assert.ok(entry.alternates?.languages?.en, `Missing en alternate for ${entry.url}`);
+    assert.ok(entry.alternates?.languages?.ar, `Missing ar alternate for ${entry.url}`);
+    assert.ok(entry.alternates?.languages?.['x-default'], `Missing x-default alternate for ${entry.url}`);
   }
   assert.equal(entries.find((entry) => entry.url === 'https://kiramanga.me/activate/')?.priority, 0.9);
+  assert.equal(entries.find((entry) => entry.url === 'https://kiramanga.me/ar/activate/')?.priority, 0.9);
   assert.equal(entries.find((entry) => entry.url === 'https://kiramanga.me/tutorials/')?.priority, 0.8);
+  assert.equal(entries.find((entry) => entry.url === 'https://kiramanga.me/ar/tutorials/')?.priority, 0.8);
   assert.equal(entries.find((entry) => entry.url === 'https://kiramanga.me/tutorials/getting-started/')?.priority, 0.8);
+  assert.equal(entries.find((entry) => entry.url === 'https://kiramanga.me/ar/tutorials/getting-started/')?.priority, 0.8);
   assert.equal(entries.find((entry) => entry.url === 'https://kiramanga.me/tutorials/read-offline/')?.priority, 0.8);
+  assert.equal(entries.find((entry) => entry.url === 'https://kiramanga.me/ar/tutorials/read-offline/')?.priority, 0.8);
 });
 
 test('error boundary, UX keyboard shortcuts, mobile menu close, RTL flip, and aria-current are wired', async () => {
@@ -232,7 +263,7 @@ test('error boundary, UX keyboard shortcuts, mobile menu close, RTL flip, and ar
       readFile(new URL('../src/components/layout/mobile-menu.tsx', import.meta.url), 'utf8'),
       readFile(new URL('../src/components/home/tutorial-preview.tsx', import.meta.url), 'utf8'),
       readFile(new URL('../src/components/tutorials/tutorials.module.css', import.meta.url), 'utf8'),
-      readFile(new URL('../src/app/tutorials/[slug]/page.tsx', import.meta.url), 'utf8'),
+      readFile(new URL('../src/components/tutorials/tutorial-detail-view.tsx', import.meta.url), 'utf8'),
     ]);
 
   assert.match(errorSource, /^'use client';/);
@@ -394,22 +425,23 @@ test('CSP, HSTS, CORP, caching, redirect, and NEXT_PUBLIC_KIRA_API_URL validatio
     delete process.env.KIRA_WEB_PRODUCTION;
     process.env.NEXT_PUBLIC_KIRA_API_URL = 'http://127.0.0.1:18080';
     const localHeaders = await getHeadersMap('case=local-http');
-    const localHttpCsp = localHeaders.get('Content-Security-Policy');
-    assert.doesNotMatch(localHttpCsp, /\bupgrade-insecure-requests\b/);
-    assert.match(localHttpCsp, /img-src 'self' data: http:\/\/127\.0\.0\.1:18080/);
-    assert.match(localHttpCsp, /connect-src 'self';/);
-    assert.match(localHttpCsp, /base-uri 'none';/);
+    assert.equal(localHeaders.has('Content-Security-Policy'), false, 'HTML CSP is emitted dynamically per-request by src/proxy.ts without duplicate static header');
+    assert.equal(localHeaders.get('X-Frame-Options'), 'DENY');
+    assert.equal(localHeaders.get('X-Content-Type-Options'), 'nosniff');
     assert.equal(localHeaders.has('Strict-Transport-Security'), false);
 
     const ogHeaders = await getHeadersMap('case=og', '/opengraph-image');
     assert.equal(ogHeaders.get('Cross-Origin-Resource-Policy'), 'cross-origin');
     assert.equal(ogHeaders.get('Cache-Control'), 'public, max-age=86400');
+    assert.doesNotMatch(ogHeaders.get('Content-Security-Policy') ?? '', /\bupgrade-insecure-requests\b/);
 
     const iconHeaders = await getHeadersMap('case=icon', '/icon.svg');
     assert.equal(iconHeaders.get('Cross-Origin-Resource-Policy'), 'cross-origin');
+    assert.match(iconHeaders.get('Content-Security-Policy') ?? '', /default-src 'none'/);
 
     const assetHeaders = await getHeadersMap('case=assets', '/assets/:path*');
     assert.equal(assetHeaders.get('Cache-Control'), 'public, max-age=86400, stale-while-revalidate=604800');
+    assert.match(assetHeaders.get('Content-Security-Policy') ?? '', /default-src 'none'/);
 
     const config = await loadConfig('case=redirects');
     const redirects = await config.redirects();
@@ -420,14 +452,16 @@ test('CSP, HSTS, CORP, caching, redirect, and NEXT_PUBLIC_KIRA_API_URL validatio
 
     process.env.KIRA_WEB_PRODUCTION = 'true';
     const prodHeaders = await getHeadersMap('case=prod-flag');
-    assert.match(prodHeaders.get('Content-Security-Policy'), /\bupgrade-insecure-requests\b/);
     assert.equal(prodHeaders.get('Strict-Transport-Security'), 'max-age=63072000; includeSubDomains');
+    const prodAssetHeaders = await getHeadersMap('case=prod-assets', '/assets/:path*');
+    assert.match(prodAssetHeaders.get('Content-Security-Policy') ?? '', /\bupgrade-insecure-requests\b/);
 
     delete process.env.KIRA_WEB_PRODUCTION;
     process.env.NEXT_PUBLIC_KIRA_API_URL = 'https://api.kiramanga.me';
     const httpsHeaders = await getHeadersMap('case=https-origin');
-    assert.match(httpsHeaders.get('Content-Security-Policy'), /\bupgrade-insecure-requests\b/);
     assert.equal(httpsHeaders.get('Strict-Transport-Security'), 'max-age=63072000; includeSubDomains');
+    const httpsAssetHeaders = await getHeadersMap('case=https-assets', '/assets/:path*');
+    assert.match(httpsAssetHeaders.get('Content-Security-Policy') ?? '', /\bupgrade-insecure-requests\b/);
 
     for (const [index, badOrigin] of [
       'ftp://api.kiramanga.me',
@@ -462,8 +496,8 @@ test('pre-paint preferenceScript tolerates localStorage SecurityError (MEDIUM-4)
 
 test('audit layout, anchor, and RTL CSS regressions remain enforced (HIGH-2, MEDIUM-6, MEDIUM-7)', async () => {
   const [tutorialsPage, slugPage, tutorialsCss, homeCss, globalsCss] = await Promise.all([
-    readFile(new URL('../src/app/tutorials/page.tsx', import.meta.url), 'utf8'),
-    readFile(new URL('../src/app/tutorials/[slug]/page.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../src/components/tutorials/tutorials-hub-view.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../src/components/tutorials/tutorial-detail-view.tsx', import.meta.url), 'utf8'),
     readFile(new URL('../src/components/tutorials/tutorials.module.css', import.meta.url), 'utf8'),
     readFile(new URL('../src/components/home/home.module.css', import.meta.url), 'utf8'),
     readFile(new URL('../src/app/globals.css', import.meta.url), 'utf8'),
@@ -483,4 +517,159 @@ test('audit layout, anchor, and RTL CSS regressions remain enforced (HIGH-2, MED
     globalsCss,
     /html\[dir="rtl"\]\s+\.headerCta:hover\s+svg,\s*html\[dir="rtl"\]\s+\.footerBottom\s+a:hover\s+svg\s*\{\s*transform:\s*translateX\(-0\.22rem\)\s+scaleX\(-1\);\s*\}/,
   );
+});
+
+test('Wave 3 #14: Gellix fonts are WOFF2 via next/font/local and AppScreen/TutorialMediaImage avoid eager duplicate fetches', async () => {
+  const [layoutSource, globalsCss, preferencesSource, showcaseSource, mediaImageSource] = await Promise.all([
+    readFile(new URL('../src/app/layout.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../src/app/globals.css', import.meta.url), 'utf8'),
+    readFile(new URL('../src/components/ui/preferences.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../src/components/home/reader-showcase.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../src/components/tutorials/tutorial-media-image.tsx', import.meta.url), 'utf8'),
+  ]);
+
+  for (const weight of ['regular', 'semibold', 'bold']) {
+    const buffer = await readFile(new URL(`../src/assets/fonts/gellix-${weight}.woff2`, import.meta.url));
+    assert.equal(buffer.subarray(0, 4).toString('ascii'), 'wOF2', `gellix-${weight}.woff2 must have WOFF2 signature`);
+    assert.ok(buffer.length < 60_000, `gellix-${weight}.woff2 must stay under 60 KB (got ${buffer.length})`);
+    await assert.rejects(
+      readFile(new URL(`../public/assets/fonts/gellix-${weight}.ttf`, import.meta.url)),
+      `Legacy TTF public/assets/fonts/gellix-${weight}.ttf must be removed`,
+    );
+  }
+
+  assert.match(layoutSource, /import\s+localFont\s+from\s+'next\/font\/local'/);
+  assert.match(layoutSource, /variable:\s*'--font-gellix'/);
+  assert.match(layoutSource, /gellix-regular\.woff2/);
+  assert.match(layoutSource, /gellix-semibold\.woff2/);
+  assert.match(layoutSource, /gellix-bold\.woff2/);
+  assert.match(layoutSource, /className=\{gellix\.variable\}/);
+
+  assert.doesNotMatch(globalsCss, /@font-face/);
+  assert.doesNotMatch(globalsCss, /\.ttf/);
+  assert.match(globalsCss, /--font-sans:\s*var\(--font-gellix\),/);
+
+  assert.match(preferencesSource, /export function useHydrated\(/);
+  assert.match(preferencesSource, /loading="lazy"/);
+  assert.match(preferencesSource, /decoding="async"/);
+  assert.doesNotMatch(preferencesSource, /style=\{\{\s*backgroundImage:\s*`url\("/);
+  assert.match(showcaseSource, /load=\{loadedScreens\.has\(screen\)\}/);
+
+  assert.match(mediaImageSource, /useHydrated\(\)/);
+  assert.match(mediaImageSource, /loading=\{priority \? 'eager' : 'lazy'\}/);
+  assert.match(mediaImageSource, /decoding="async"/);
+});
+
+test('Wave 3 #15: /ar/ locale routes, path helpers, and bidirectional hreflang alternates are wired', async () => {
+  assert.equal(LOCALE_HEADER, 'x-kira-locale');
+  assert.equal(localeFromPathname('/'), 'en');
+  assert.equal(localeFromPathname('/tutorials/'), 'en');
+  assert.equal(localeFromPathname('/ar'), 'ar');
+  assert.equal(localeFromPathname('/ar/'), 'ar');
+  assert.equal(localeFromPathname('/ar/tutorials/getting-started/'), 'ar');
+
+  assert.equal(stripLocalePrefix('/ar'), '/');
+  assert.equal(stripLocalePrefix('/ar/'), '/');
+  assert.equal(stripLocalePrefix('/ar/tutorials/'), '/tutorials/');
+  assert.equal(stripLocalePrefix('/privacy/'), '/privacy/');
+
+  assert.equal(localizePath('/', 'ar'), '/ar/');
+  assert.equal(localizePath('/#features', 'ar'), '/ar/#features');
+  assert.equal(localizePath('/tutorials', 'ar'), '/ar/tutorials');
+  assert.equal(localizePath('/ar/tutorials', 'en'), '/tutorials');
+  assert.equal(localizePath('/ar/', 'en'), '/');
+
+  assert.deepEqual(buildAlternates('/', 'en'), {
+    canonical: '/',
+    languages: { en: '/', ar: '/ar/', 'x-default': '/' },
+  });
+  assert.deepEqual(buildAlternates('/', 'ar'), {
+    canonical: '/ar/',
+    languages: { en: '/', ar: '/ar/', 'x-default': '/' },
+  });
+  assert.deepEqual(buildAlternates('/tutorials/getting-started', 'ar'), {
+    canonical: '/ar/tutorials/getting-started/',
+    languages: {
+      en: '/tutorials/getting-started/',
+      ar: '/ar/tutorials/getting-started/',
+      'x-default': '/tutorials/getting-started/',
+    },
+  });
+
+  const expectedArRoutes = [
+    '../src/app/ar/page.tsx',
+    '../src/app/ar/tutorials/page.tsx',
+    '../src/app/ar/tutorials/[slug]/page.tsx',
+    '../src/app/ar/activate/page.tsx',
+    '../src/app/ar/guide/page.tsx',
+    '../src/app/ar/support/page.tsx',
+    '../src/app/ar/privacy/page.tsx',
+    '../src/app/ar/terms/page.tsx',
+    '../src/app/ar/takedown/page.tsx',
+    '../src/app/ar/data-deletion/page.tsx',
+  ];
+  for (const routeFile of expectedArRoutes) {
+    const content = await readFile(new URL(routeFile, import.meta.url), 'utf8');
+    assert.match(content, /'ar'|"ar"/, `${routeFile} must configure Arabic locale`);
+  }
+});
+
+test('Wave 3 #16: nonce-based CSP removes script-src unsafe-inline and npm-audit workflow is isolated and non-blocking', async () => {
+  assert.equal(NONCE_HEADER, 'x-nonce');
+  const nonceA = generateNonce();
+  const nonceB = generateNonce();
+  assert.notEqual(nonceA, nonceB);
+  assert.match(nonceA, /^[A-Za-z0-9+/=]{20,}$/);
+
+  assert.equal(resolvePublicApiOrigin('https://api.kiramanga.me', true), 'https://api.kiramanga.me');
+  assert.equal(resolvePublicApiOrigin('http://127.0.0.1:18080', false), 'http://127.0.0.1:18080');
+  assert.throws(() => resolvePublicApiOrigin('http://api.kiramanga.me', true));
+  assert.equal(shouldUpgradeInsecureRequests('https://api.kiramanga.me', false), true);
+  assert.equal(shouldUpgradeInsecureRequests('http://127.0.0.1:18080', false), false);
+  assert.equal(shouldUpgradeInsecureRequests('http://127.0.0.1:18080', true), true);
+
+  const prodCsp = buildContentSecurityPolicy({
+    nonce: nonceA,
+    publicApiOrigin: 'https://api.kiramanga.me',
+    upgradeInsecureRequests: true,
+    isDevelopment: false,
+  });
+  assert.match(prodCsp, new RegExp(`script-src 'self' 'nonce-${nonceA.replace(/[+/=]/g, '\\$&')}' 'strict-dynamic';`));
+  const scriptSrcDirective = prodCsp.split('; ').find((part) => part.startsWith('script-src '));
+  assert.ok(scriptSrcDirective);
+  assert.doesNotMatch(scriptSrcDirective, /'unsafe-inline'/);
+  assert.doesNotMatch(scriptSrcDirective, /'unsafe-eval'/);
+  assert.match(prodCsp, /img-src 'self' data: https:\/\/api\.kiramanga\.me;/);
+  assert.match(prodCsp, /connect-src 'self';/);
+  assert.match(prodCsp, /base-uri 'none';/);
+  assert.match(prodCsp, /\bupgrade-insecure-requests\b/);
+
+  const localCsp = buildContentSecurityPolicy({
+    nonce: nonceB,
+    publicApiOrigin: 'http://127.0.0.1:18080',
+    upgradeInsecureRequests: false,
+    isDevelopment: false,
+  });
+  assert.doesNotMatch(localCsp, /\bupgrade-insecure-requests\b/);
+
+  const [proxySource, layoutSource, auditWorkflowSource] = await Promise.all([
+    readFile(new URL('../src/proxy.ts', import.meta.url), 'utf8'),
+    readFile(new URL('../src/app/layout.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../.github/workflows/npm-audit.yml', import.meta.url), 'utf8'),
+  ]);
+
+  assert.match(proxySource, /export function proxy\(/);
+  assert.match(proxySource, /requestHeaders\.set\(NONCE_HEADER,\s*nonce\)/);
+  assert.match(proxySource, /requestHeaders\.set\(LOCALE_HEADER,\s*locale\)/);
+  assert.match(proxySource, /requestHeaders\.set\('Content-Security-Policy',\s*contentSecurityPolicy\)/);
+  assert.match(proxySource, /response\.headers\.set\('Content-Security-Policy',\s*contentSecurityPolicy\)/);
+
+  assert.match(layoutSource, /requestHeaders\.get\(NONCE_HEADER\)/);
+  assert.match(layoutSource, /<script nonce=\{nonce\}/);
+
+  assert.match(auditWorkflowSource, /runs-on:\s*ubuntu-24\.04/);
+  assert.match(auditWorkflowSource, /continue-on-error:\s*true/);
+  assert.match(auditWorkflowSource, /npm audit/);
+  assert.doesNotMatch(auditWorkflowSource, /macos-/);
+  assert.doesNotMatch(auditWorkflowSource, /: write/);
 });

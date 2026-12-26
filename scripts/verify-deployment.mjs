@@ -10,7 +10,10 @@ import { identifiers, sourceRevision, validateProductionIdentifiers, validateSou
 
 const site = 'https://kiramanga.me';
 const api = 'https://api.kiramanga.me';
-const pages = ['/', '/tutorials/', '/activate/', '/guide/', '/privacy/', '/terms/', '/support/', '/takedown/', '/data-deletion/'];
+const pages = [
+  '/', '/ar/', '/tutorials/', '/ar/tutorials/',
+  '/activate/', '/guide/', '/privacy/', '/terms/', '/support/', '/takedown/', '/data-deletion/',
+];
 const redirects = [301, 302, 303, 307, 308];
 export const publicLimits = Object.freeze({
   requestMs: 10_000, runMs: 60_000, headerBytes: 16_384, redirects: 2,
@@ -233,7 +236,7 @@ function assertPage(html, pathname) {
   let canonical;
   try { canonical = new URL(canonicals[0].attributes.href); } catch { throw new Failure('route'); }
   if (!sameSite(canonical) || canonical.search || canonical.hash || routePath(canonical.pathname) !== routePath(pathname)) throw new Failure('route');
-  if (pathname === '/tutorials/') {
+  if (pathname === '/tutorials/' || pathname === '/ar/tutorials/') {
     const markers = tags.filter(({ tag, attributes }) => tag === 'div' && Object.hasOwn(attributes, 'data-kira-tutorials'));
     if (markers.length !== 1 || markers[0].attributes['data-kira-tutorials'] !== 'available') throw new Failure('tutorial-ssr');
   }

@@ -1,27 +1,3 @@
-@font-face {
-  font-family: "Gellix";
-  src: url("/assets/fonts/gellix-regular.ttf") format("truetype");
-  font-display: swap;
-  font-style: normal;
-  font-weight: 400;
-}
-
-@font-face {
-  font-family: "Gellix";
-  src: url("/assets/fonts/gellix-semibold.ttf") format("truetype");
-  font-display: swap;
-  font-style: normal;
-  font-weight: 600;
-}
-
-@font-face {
-  font-family: "Gellix";
-  src: url("/assets/fonts/gellix-bold.ttf") format("truetype");
-  font-display: swap;
-  font-style: normal;
-  font-weight: 700;
-}
-
 :root {
   color-scheme: dark;
   --canvas: #0c0d11;
@@ -46,7 +22,7 @@
   --hero-bg: #0c0d11;
   --live-app-screen: url("/assets/app-screens/discover/discover-en-dark.jpeg");
   --shell: 82rem;
-  --font-sans: "Gellix", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: var(--font-gellix), ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 html[data-theme="light"] {
@@ -126,6 +102,40 @@ html[data-lang="ar"] .langAr { display: inline; }
   background-position: center;
   background-repeat: no-repeat;
   background-size: cover;
+}
+
+.appScreenSlot {
+  background-image: none;
+  overflow: hidden;
+}
+
+.appScreenImg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: inherit;
+  object-fit: cover;
+  object-position: center top;
+}
+
+.appScreenEager[data-screen="mangaDetails"] {
+  background-image: url("/assets/app-screens/details/manga-details-en-dark.jpeg");
+}
+html[data-theme="light"] .appScreenEager[data-screen="mangaDetails"] {
+  background-image: url("/assets/app-screens/details/manga-details-en-light.jpeg");
+}
+html[data-lang="ar"] .appScreenEager[data-screen="mangaDetails"] {
+  background-image: url("/assets/app-screens/details/manga-details-ar-dark.jpeg");
+}
+html[data-theme="light"][data-lang="ar"] .appScreenEager[data-screen="mangaDetails"] {
+  background-image: url("/assets/app-screens/details/manga-details-ar-light.jpeg");
+}
+
+.tutorialMediaPlaceholder {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #0a0b0f;
 }
 
 .shell {

@@ -1,3 +1,4 @@
+import type { Route } from 'next';
 import Link from 'next/link';
 import { useId } from 'react';
 
@@ -5,14 +6,18 @@ import { ArrowIcon, BookIcon, PlayIcon } from '@/components/ui/icons';
 import { LocalizedText } from '@/components/ui/localized-text';
 import { AppScreen, LiveAppScreen } from '@/components/ui/preferences';
 import { homeCopy } from '@/content/home';
+import type { Language } from '@/content/types';
+import { localizePath } from '@/lib/locale';
 
 import { PhoneMockup } from './phone-mockup';
 
 import styles from './home.module.css';
 
-export function Hero() {
+export function Hero({ locale = 'en' }: { locale?: Language }) {
   const copy = homeCopy.hero;
   const labelId = useId();
+  const activateHref = localizePath('/activate', locale) as Route;
+  const tutorialsHref = localizePath('/tutorials', locale) as Route;
 
   return (
     <section className={styles.hero} aria-labelledby="hero-title">
@@ -42,10 +47,10 @@ export function Hero() {
           </p>
 
           <div className={styles.heroActions}>
-            <Link className={styles.primaryAction} href="/activate">
+            <Link className={styles.primaryAction} href={activateHref}>
               <LocalizedText en={copy.primaryCta.en} ar={copy.primaryCta.ar} /> <ArrowIcon />
             </Link>
-            <Link className={styles.secondaryAction} href="/tutorials">
+            <Link className={styles.secondaryAction} href={tutorialsHref}>
               <PlayIcon /> <LocalizedText en={copy.secondaryCta.en} ar={copy.secondaryCta.ar} />
             </Link>
           </div>
@@ -83,7 +88,7 @@ export function Hero() {
             <div className={styles.liveCapture}><AppScreen screen="mangaDetails" eager /></div>
           </PhoneMockup>
 
-          <Link className={styles.tutorialCard} href="/tutorials">
+          <Link className={styles.tutorialCard} href={tutorialsHref}>
             <span className={styles.tutorialIcon}><BookIcon /></span>
             <span className={styles.tutorialCardCopy}>
               <small><LocalizedText en={copy.tutorialKicker.en} ar={copy.tutorialKicker.ar} /></small>

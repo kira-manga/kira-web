@@ -1,4 +1,4 @@
-import { access, readFile, stat } from 'node:fs/promises';
+import { access, readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -75,11 +75,26 @@ if (!policyCorpus.includes('Within two business days')) {
 
 await assertTutorialRuntimeBuild(root);
 
+for (const legacyFont of ['gellix-regular.ttf', 'gellix-semibold.ttf', 'gellix-bold.ttf']) {
+  const legacyExists = await access(path.join(standalone, 'public/assets/fonts', legacyFont)).then(() => true, () => false);
+  if (legacyExists) throw new Error(`Legacy TTF font must not exist in standalone output: ${legacyFont}`);
+}
+
+for (const font of ['gellix-regular.woff2', 'gellix-semibold.woff2', 'gellix-bold.woff2']) {
+  const fontPath = path.join(root, 'src/assets/fonts', font);
+  const details = await stat(fontPath);
+  if (details.size > 60_000) throw new Error(`src/assets/fonts/${font} exceeds the 60 KB WOFF2 font budget`);
+  const magic = (await readFile(fontPath)).subarray(0, 4).toString('ascii');
+  if (magic !== 'wOF2') throw new Error(`src/assets/fonts/${font} is not a valid WOFF2 binary`);
+}
+
+const staticMediaFiles = await readdir(path.join(root, '.next/static/media')).catch(() => []);
+if (staticMediaFiles.filter((file) => file.endsWith('.woff2')).length < 3) {
+  throw new Error('Expected next/font/local to emit bundled Gellix .woff2 files in .next/static/media');
+}
+
 for (const asset of [
   'assets/brand/kira-logo.svg',
-  'assets/fonts/gellix-regular.ttf',
-  'assets/fonts/gellix-semibold.ttf',
-  'assets/fonts/gellix-bold.ttf',
   'assets/app-screens/discover/discover-en-dark.jpeg',
   'assets/app-screens/discover/discover-en-light.jpeg',
   'assets/app-screens/discover/discover-ar-dark.jpeg',

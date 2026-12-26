@@ -1,21 +1,52 @@
 import type { Metadata, Viewport } from 'next';
+import localFont from 'next/font/local';
+import { headers } from 'next/headers';
 import type { CSSProperties, ReactNode } from 'react';
 
 import { SiteFooter } from '@/components/layout/site-footer';
 import { SiteHeader } from '@/components/layout/site-header';
+import { LocaleProvider } from '@/components/ui/locale-context';
 import { LocalizedText } from '@/components/ui/localized-text';
 import { liveAppScreenSources } from '@/content/media';
 import { siteConfig, siteCopy } from '@/content/site';
+import type { Language } from '@/content/types';
+import { NONCE_HEADER } from '@/lib/csp';
+import { LOCALE_HEADER } from '@/lib/locale';
 
 import './globals.css';
 
-export const metadata: Metadata = {
-  metadataBase: new URL(siteConfig.url),
-  title: { default: siteConfig.metadata.title, template: `%s — ${siteConfig.name}` },
-  description: siteConfig.metadata.description,
-  applicationName: siteConfig.name,
-  robots: { index: true, follow: true },
-};
+const gellix = localFont({
+  src: [
+    { path: '../assets/fonts/gellix-regular.woff2', weight: '400', style: 'normal' },
+    { path: '../assets/fonts/gellix-semibold.woff2', weight: '600', style: 'normal' },
+    { path: '../assets/fonts/gellix-bold.woff2', weight: '700', style: 'normal' },
+  ],
+  variable: '--font-gellix',
+  display: 'swap',
+});
+
+export async function generateMetadata(): Promise<Metadata> {
+  const requestHeaders = await headers();
+  const locale: Language = requestHeaders.get(LOCALE_HEADER) === 'ar' ? 'ar' : 'en';
+
+  if (locale === 'ar') {
+    return {
+      metadataBase: new URL(siteConfig.url),
+      title: { default: siteConfig.arabicMetadata.title, template: `%s — ${siteConfig.arabicName}` },
+      description: siteConfig.arabicMetadata.description,
+      applicationName: siteConfig.arabicName,
+      robots: { index: true, follow: true },
+    };
+  }
+
+  return {
+    metadataBase: new URL(siteConfig.url),
+    title: { default: siteConfig.metadata.title, template: `%s — ${siteConfig.name}` },
+    description: siteConfig.metadata.description,
+    applicationName: siteConfig.name,
+    robots: { index: true, follow: true },
+  };
+}
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -35,6 +66,7 @@ const preferenceScript = `(() => { try {
     storedTheme = localStorage.getItem('kira-theme');
     storedLanguage = localStorage.getItem('kira-language');
   } catch (_) {}
+  const isArabicRoute = location.pathname === '/ar' || location.pathname.startsWith('/ar/');
   const theme = requestedTheme === 'light' || requestedTheme === 'dark'
     ? requestedTheme
     : storedTheme === 'light' || storedTheme === 'dark'
@@ -42,6 +74,8 @@ const preferenceScript = `(() => { try {
     : (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
   const language = requestedLanguage === 'ar' || requestedLanguage === 'en'
     ? requestedLanguage
+    : isArabicRoute
+    ? 'ar'
     : storedLanguage === 'ar' ? 'ar' : 'en';
   const root = document.documentElement;
   root.dataset.theme = theme;
@@ -52,22 +86,30 @@ const preferenceScript = `(() => { try {
 } catch (_) {}}
 )();`;
 
-export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
+  const requestHeaders = await headers();
+  const nonce = requestHeaders.get(NONCE_HEADER) ?? undefined;
+  const locale: Language = requestHeaders.get(LOCALE_HEADER) === 'ar' ? 'ar' : 'en';
+  const isArabic = locale === 'ar';
+
   return (
     <html
-      lang="en"
-      dir="ltr"
+      lang={locale}
+      dir={isArabic ? 'rtl' : 'ltr'}
       data-theme="dark"
-      data-lang="en"
-      style={{ '--live-app-screen': `url("${liveAppScreenSources['en-dark']}")` } as CSSProperties}
+      data-lang={locale}
+      className={gellix.variable}
+      style={{ '--live-app-screen': `url("${liveAppScreenSources[`${locale}-dark`]}")` } as CSSProperties}
       suppressHydrationWarning
     >
-      <head><script dangerouslySetInnerHTML={{ __html: preferenceScript }} /></head>
+      <head><script nonce={nonce} dangerouslySetInnerHTML={{ __html: preferenceScript }} /></head>
       <body>
-        <a className="skipLink" href="#main-content"><LocalizedText en={siteCopy.skipLink.en} ar={siteCopy.skipLink.ar} /></a>
-        <SiteHeader />
-        <main id="main-content">{children}</main>
-        <SiteFooter />
+        <LocaleProvider locale={locale}>
+          <a className="skipLink" href="#main-content"><LocalizedText en={siteCopy.skipLink.en} ar={siteCopy.skipLink.ar} /></a>
+          <SiteHeader locale={locale} />
+          <main id="main-content">{children}</main>
+          <SiteFooter locale={locale} />
+        </LocaleProvider>
       </body>
     </html>
   );

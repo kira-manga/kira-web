@@ -1,5 +1,6 @@
 export const siteConfig = {
   name: 'Kira Manga',
+  arabicName: 'كيرا مانجا',
   shortName: 'Kira',
   wordmarkSuffix: 'Manga',
   url: 'https://kiramanga.me',
@@ -9,6 +10,12 @@ export const siteConfig = {
     description: 'A focused manga reader for Android and iOS with local libraries, offline chapters, backups, and multilingual reading tools.',
     openGraphDescription: 'Your library, offline chapters, backups, and multilingual reading tools in one focused manga reader.',
     shortDescription: 'A focused manga reader for Android and iOS.',
+  },
+  arabicMetadata: {
+    title: 'كيرا مانجا — المانجا، بلا تشويش.',
+    description: 'قارئ مانجا هادئ لأندرويد وiOS بمكتبة محلية، فصول دون إنترنت، نسخ احتياطية، وأدوات قراءة متعددة اللغات.',
+    openGraphDescription: 'مكتبتك، الفصول دون إنترنت، النسخ الاحتياطية، وأدوات القراءة متعددة اللغات في قارئ مانجا واحد هادئ.',
+    shortDescription: 'قارئ مانجا هادئ لأندرويد وiOS.',
   },
   socialCard: {
     alt: 'Kira Manga — Your manga universe',

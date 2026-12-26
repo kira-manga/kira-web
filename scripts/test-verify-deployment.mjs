@@ -188,7 +188,7 @@ async function fixture(scratch) {
 
   const page = (pathname, available = 'available') => '<!doctype html><html><head>'
     + `<link rel="canonical" href="https://kiramanga.me${pathname === '/' ? '/' : pathname.replace(/\/$/, '')}" />`
-    + `</head><body><div${pathname === '/tutorials/' ? ` data-kira-tutorials="${available}"` : ''}>Fixture</div></body></html>`;
+    + `</head><body><div${pathname === '/tutorials/' || pathname === '/ar/tutorials/' ? ` data-kira-tutorials="${available}"` : ''}>Fixture</div></body></html>`;
   const defaults = (url) => {
     if (url.protocol === 'http:') return { status: 308, headers: { Location: 'https://kiramanga.me/' }, body: '', open: true };
     const json = url.pathname === '/kira-release.json' ? { sourceRevision: revision }
@@ -267,7 +267,7 @@ async function fixture(scratch) {
     assert.equal(result.ok, kind === 'ok');
     assert.equal(result.receipts.at(-1).kind, kind);
     if (failedPath) assert.equal(result.receipts.at(-1).path, failedPath);
-    if (kind === 'ok') assert.equal(result.receipts.length, 16);
+    if (kind === 'ok') assert.equal(result.receipts.length, 18);
     for (const receipt of result.receipts) {
       assert.deepEqual(Object.keys(receipt).sort(), ['kind', 'path', 'revision', 'status']);
       assert.equal(receipt.revision, revision);
@@ -312,6 +312,7 @@ async function fixture(scratch) {
       ['homepage fallback cannot impersonate another route', at('/privacy/', (p) => { p.body = page('/'); }), 'route', '/privacy/'],
       ['deceptive HTML media type', at('/', (p) => { p.headers['Content-Type'] = 'text/html-not-really'; }), 'content-type', '/'],
       ['unavailable SSR despite healthy API fixtures', at('/tutorials/', (p) => { p.body = page('/tutorials/', 'unavailable'); }), 'tutorial-ssr', '/tutorials/'],
+      ['unavailable Arabic tutorials SSR despite healthy API fixtures', at('/ar/tutorials/', (p) => { p.body = page('/ar/tutorials/', 'unavailable'); }), 'tutorial-ssr', '/ar/tutorials/'],
       ['script or comment does not provide SSR readiness', at('/tutorials/', (p) => {
         p.body = page('/tutorials/').replace(' data-kira-tutorials="available"', '')
           + '<script>"<div data-kira-tutorials=\"available\">"</script><!-- <div data-kira-tutorials="available"> -->';
