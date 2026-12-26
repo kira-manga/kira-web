@@ -27,9 +27,25 @@ export function buildSitemapEntries(baseUrl: string, tutorialSlugs: readonly str
     ...tutorialRoutes,
     ...staticRoutes.slice(3),
   ];
-  return routes.map((route, index) => ({
-    url: formatSitemapUrl(baseUrl, route),
-    changeFrequency: index === 0 ? 'weekly' : 'monthly',
-    priority: index === 0 ? 1 : route === '/activate' ? 0.9 : route.startsWith('/tutorials') ? 0.8 : 0.6,
-  }));
+
+  const entries: MetadataRoute.Sitemap = [];
+  for (const [index, route] of routes.entries()) {
+    const enUrl = formatSitemapUrl(baseUrl, route);
+    const arRoute = route ? `/ar${route}` : '/ar';
+    const arUrl = formatSitemapUrl(baseUrl, arRoute);
+    const changeFrequency = index === 0 ? 'weekly' : 'monthly';
+    const priority = index === 0 ? 1 : route === '/activate' ? 0.9 : route.startsWith('/tutorials') ? 0.8 : 0.6;
+    const alternates = {
+      languages: {
+        en: enUrl,
+        ar: arUrl,
+        'x-default': enUrl,
+      },
+    };
+
+    entries.push({ url: enUrl, changeFrequency, priority, alternates });
+    entries.push({ url: arUrl, changeFrequency, priority, alternates });
+  }
+
+  return entries;
 }

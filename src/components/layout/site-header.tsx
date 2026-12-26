@@ -8,9 +8,12 @@ import { ArrowIcon, CloseIcon, MenuIcon } from '@/components/ui/icons';
 import { LocalizedText } from '@/components/ui/localized-text';
 import { PreferenceControls } from '@/components/ui/preferences';
 import { siteCopy } from '@/content/site';
+import type { Language } from '@/content/types';
+import { localizePath } from '@/lib/locale';
 
-export function SiteHeader() {
+export function SiteHeader({ locale = 'en' }: { locale?: Language }) {
   const labelId = useId();
+  const activateHref = localizePath('/activate', locale) as Route;
 
   return (
     <header className="siteHeader">
@@ -18,16 +21,16 @@ export function SiteHeader() {
         <span className="srOnly" id={`${labelId}-header-navigation`}>
           <LocalizedText en={siteCopy.header.navigationLabel.en} ar={siteCopy.header.navigationLabel.ar} />
         </span>
-        <Brand />
+        <Brand locale={locale} />
         <div className="desktopNav" role="group" aria-labelledby={`${labelId}-primary-links`}>
           <span className="srOnly" id={`${labelId}-primary-links`}>
             <LocalizedText en={siteCopy.header.primaryLinksLabel.en} ar={siteCopy.header.primaryLinksLabel.ar} />
           </span>
-          {siteCopy.navigation.map((item) => <Link key={item.href} href={item.href as Route}><LocalizedText en={item.label.en} ar={item.label.ar} /></Link>)}
+          {siteCopy.navigation.map((item) => <Link key={item.href} href={localizePath(item.href, locale) as Route}><LocalizedText en={item.label.en} ar={item.label.ar} /></Link>)}
         </div>
         <div className="headerActions">
           <PreferenceControls compact />
-          <Link className="headerCta" href="/activate">
+          <Link className="headerCta" href={activateHref}>
             <LocalizedText en={siteCopy.header.cta.en} ar={siteCopy.header.cta.ar} /> <ArrowIcon />
           </Link>
         </div>
@@ -39,8 +42,8 @@ export function SiteHeader() {
           </summary>
           <div className="mobileMenuPanel">
             <PreferenceControls />
-            {siteCopy.navigation.map((item) => <Link key={item.href} href={item.href as Route}><LocalizedText en={item.label.en} ar={item.label.ar} /></Link>)}
-            <Link className="button buttonPrimary" href="/activate"><LocalizedText en={siteCopy.header.cta.en} ar={siteCopy.header.cta.ar} /> <ArrowIcon /></Link>
+            {siteCopy.navigation.map((item) => <Link key={item.href} href={localizePath(item.href, locale) as Route}><LocalizedText en={item.label.en} ar={item.label.ar} /></Link>)}
+            <Link className="button buttonPrimary" href={activateHref}><LocalizedText en={siteCopy.header.cta.en} ar={siteCopy.header.cta.ar} /> <ArrowIcon /></Link>
           </div>
         </MobileMenu>
       </nav>

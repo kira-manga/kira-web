@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { LocalizedText } from '@/components/ui/localized-text';
 import { AppScreen, useKiraPreferences } from '@/components/ui/preferences';
@@ -22,10 +22,20 @@ function getScreenPosition(screen: AppScreenKey, activeScreen: AppScreenKey): Sc
   return 'hidden';
 }
 
+function getVisibleScreens(activeScreen: AppScreenKey): AppScreenKey[] {
+  const activeIndex = screenOrder.indexOf(activeScreen);
+  return [
+    screenOrder[(activeIndex - 1 + screenOrder.length) % screenOrder.length],
+    activeScreen,
+    screenOrder[(activeIndex + 1) % screenOrder.length],
+  ];
+}
+
 export function ReaderShowcase() {
   const copy = homeCopy.screens;
   const { preferences } = useKiraPreferences();
   const [activeScreen, setActiveScreen] = useState<AppScreenKey>('discover');
+  const [loadedScreens, setLoadedScreens] = useState<Set<AppScreenKey>>(() => new Set(getVisibleScreens('discover')));
   const [isManuallyPaused, setIsManuallyPaused] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const [isFocusWithin, setIsFocusWithin] = useState(false);
@@ -33,18 +43,27 @@ export function ReaderShowcase() {
   const activeIndex = screenOrder.indexOf(activeScreen);
   const activeStory = copy.stories[activeScreen];
 
+  const selectScreen = useCallback((nextScreen: AppScreenKey) => {
+    setActiveScreen(nextScreen);
+    setLoadedScreens((previous) => {
+      const visible = getVisibleScreens(nextScreen);
+      if (visible.every((key) => previous.has(key))) return previous;
+      const updated = new Set(previous);
+      for (const key of visible) updated.add(key);
+      return updated;
+    });
+  }, []);
+
   useEffect(() => {
     if (isPaused || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const timer = window.setTimeout(() => {
-      setActiveScreen((current) => {
-        const currentIndex = screenOrder.indexOf(current);
-        return screenOrder[(currentIndex + 1) % screenOrder.length];
-      });
+      const currentIndex = screenOrder.indexOf(activeScreen);
+      selectScreen(screenOrder[(currentIndex + 1) % screenOrder.length]);
     }, 5000);
 
     return () => window.clearTimeout(timer);
-  }, [activeScreen, isPaused]);
+  }, [activeScreen, isPaused, selectScreen]);
 
   return (
     <section className={styles.screensSection} id="inside-kira" aria-labelledby="screens-title">
@@ -92,7 +111,7 @@ export function ReaderShowcase() {
               key={tab.key}
               type="button"
               aria-pressed={activeScreen === tab.key}
-              onClick={() => setActiveScreen(tab.key)}
+              onClick={() => selectScreen(tab.key)}
               onFocus={(event) => event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })}
             >
               <span>{tab.number}</span>
@@ -114,14 +133,15 @@ export function ReaderShowcase() {
 
           {screenOrder.map((screen, index) => {
             const story = copy.stories[screen];
+            const position = getScreenPosition(screen, activeScreen);
             return (
               <figure
                 className={styles.appPanel}
-                data-position={getScreenPosition(screen, activeScreen)}
+                data-position={position}
                 key={screen}
                 aria-hidden={screen !== activeScreen}
               >
-                <div className={styles.appPanelImage}><AppScreen screen={screen} /></div>
+                <div className={styles.appPanelImage}><AppScreen screen={screen} load={loadedScreens.has(screen)} /></div>
                 <figcaption>
                   <b>{String(index + 1).padStart(2, '0')}</b>
                   <span><LocalizedText en={story.caption.en} ar={story.caption.ar} /></span>

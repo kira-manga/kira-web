@@ -5,8 +5,10 @@ import { Fragment } from 'react';
 import { DocumentPage, MetaCard, Notice } from '@/components/documents/document-page';
 import { ArrowIcon, CheckIcon, SparkIcon } from '@/components/ui/icons';
 import type { DocumentBlock, DocumentPageContent, RichText } from '@/content/pages/types';
+import type { Language } from '@/content/types';
+import { localizePath } from '@/lib/locale';
 
-function InlineContent({ content }: { content: RichText }) {
+function InlineContent({ content, locale }: { content: RichText; locale: Language }) {
   return content.map((item, index) => {
     if (typeof item === 'string') return <Fragment key={index}>{item}</Fragment>;
 
@@ -14,22 +16,22 @@ function InlineContent({ content }: { content: RichText }) {
     if (item.kind === 'break') return <br key={key} />;
     if (item.kind === 'strong') return <strong key={key}>{item.text}</strong>;
     if (item.kind === 'code') return <code key={key}>{item.text}</code>;
-    if (item.href?.startsWith('/')) return <Link href={item.href as Route} key={key}>{item.text}</Link>;
+    if (item.href?.startsWith('/')) return <Link href={localizePath(item.href, locale) as Route} key={key}>{item.text}</Link>;
     return <a href={item.href} key={key}>{item.text}</a>;
   });
 }
 
-function ContentBlock({ block }: { block: DocumentBlock }) {
-  if (block.kind === 'paragraph') return <p><InlineContent content={block.content} /></p>;
+function ContentBlock({ block, locale }: { block: DocumentBlock; locale: Language }) {
+  if (block.kind === 'paragraph') return <p><InlineContent content={block.content} locale={locale} /></p>;
   if (block.kind === 'subheading') return <h3>{block.text}</h3>;
 
   if (block.kind === 'orderedList' || block.kind === 'unorderedList') {
     const List = block.kind === 'orderedList' ? 'ol' : 'ul';
-    return <List>{block.items.map((item, index) => <li key={index}><InlineContent content={item} /></li>)}</List>;
+    return <List>{block.items.map((item, index) => <li key={index}><InlineContent content={item} locale={locale} /></li>)}</List>;
   }
 
   if (block.kind === 'notice') {
-    return <Notice warning={block.warning}><InlineContent content={block.content} /></Notice>;
+    return <Notice warning={block.warning}><InlineContent content={block.content} locale={locale} /></Notice>;
   }
 
   if (block.kind === 'meta') {
@@ -37,7 +39,7 @@ function ContentBlock({ block }: { block: DocumentBlock }) {
       <MetaCard>
         {block.rows.map((row, index) => (
           <Fragment key={row.label}>
-            {index > 0 ? <br /> : null}<strong>{row.label}</strong> <InlineContent content={row.value} />
+            {index > 0 ? <br /> : null}<strong>{row.label}</strong> <InlineContent content={row.value} locale={locale} />
           </Fragment>
         ))}
       </MetaCard>
@@ -59,7 +61,7 @@ function ContentBlock({ block }: { block: DocumentBlock }) {
         {block.items.map((item) => (
           <li key={item.title}>
             <span><CheckIcon /></span>
-            <div><strong>{item.title}</strong><p><InlineContent content={item.body} /></p></div>
+            <div><strong>{item.title}</strong><p><InlineContent content={item.body} locale={locale} /></p></div>
           </li>
         ))}
       </ol>
@@ -69,7 +71,7 @@ function ContentBlock({ block }: { block: DocumentBlock }) {
   return null;
 }
 
-export function ContentDocument({ content }: { content: DocumentPageContent }) {
+export function ContentDocument({ content, locale = 'en' }: { content: DocumentPageContent; locale?: Language }) {
   const toc = content.sections.flatMap((section) => (
     section.id ? [{ href: `#${section.id}` as const, label: section.tocLabel ?? section.title }] : []
   ));
@@ -80,7 +82,7 @@ export function ContentDocument({ content }: { content: DocumentPageContent }) {
         const className = `button ${action.variant === 'primary' ? 'buttonPrimary' : 'buttonGhost'}`;
         const label = <>{action.label}{action.arrow ? <> <ArrowIcon /></> : null}</>;
         return action.href.startsWith('/')
-          ? <Link className={className} href={action.href as Route} key={action.href}>{label}</Link>
+          ? <Link className={className} href={localizePath(action.href, locale) as Route} key={action.href}>{label}</Link>
           : <a className={className} href={action.href} key={action.href}>{label}</a>;
       })}
     </div>
@@ -94,15 +96,15 @@ export function ContentDocument({ content }: { content: DocumentPageContent }) {
       toc={toc}
       heroActions={actions}
     >
-      {content.preface?.map((block, index) => <ContentBlock block={block} key={`preface-${index}`} />)}
+      {content.preface?.map((block, index) => <ContentBlock block={block} locale={locale} key={`preface-${index}`} />)}
       {content.sections.map((section) => (
         <section id={section.id} key={section.id ?? section.title}>
           {section.number ? <p className="sectionNumber">{section.number}</p> : null}
           <h2>{section.title}</h2>
-          {section.blocks.map((block, index) => <ContentBlock block={block} key={`${section.title}-${index}`} />)}
+          {section.blocks.map((block, index) => <ContentBlock block={block} locale={locale} key={`${section.title}-${index}`} />)}
         </section>
       ))}
-      {content.afterword?.map((block, index) => <ContentBlock block={block} key={`afterword-${index}`} />)}
+      {content.afterword?.map((block, index) => <ContentBlock block={block} locale={locale} key={`afterword-${index}`} />)}
     </DocumentPage>
   );
 }

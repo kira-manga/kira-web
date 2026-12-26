@@ -31,17 +31,16 @@ const publicApiOrigin = (() => {
 const upgradeInsecureRequests =
   process.env.KIRA_WEB_PRODUCTION === 'true' || publicApiOrigin.startsWith('https:');
 
-const contentSecurityPolicy = [
-  "default-src 'self'",
-  "style-src 'self' 'unsafe-inline'",
-  "script-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: ${publicApiOrigin}`,
-  "connect-src 'self'",
-  "font-src 'self'",
+// Static asset fallback CSP for non-HTML paths excluded from src/proxy.ts.
+// HTML routes receive a per-request nonce-based Content-Security-Policy from src/proxy.ts.
+const staticAssetCsp = [
+  "default-src 'none'",
+  "style-src 'unsafe-inline'",
+  "img-src 'self' data:",
   "object-src 'none'",
   "base-uri 'none'",
   "frame-ancestors 'none'",
-  "form-action 'self'",
+  "form-action 'none'",
   ...(upgradeInsecureRequests ? ['upgrade-insecure-requests'] : []),
 ].join('; ');
 
@@ -55,7 +54,6 @@ const securityHeaders = [
   ...(upgradeInsecureRequests
     ? [{ key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' }]
     : []),
-  { key: 'Content-Security-Policy', value: contentSecurityPolicy },
 ];
 
 /** @type {import('next').NextConfig} */
@@ -78,20 +76,42 @@ const nextConfig = {
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },
-      { source: '/kira-release.json', headers: [{ key: 'Cache-Control', value: 'no-store' }] },
-      { source: '/assets/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }] },
+      {
+        source: '/kira-release.json',
+        headers: [
+          { key: 'Cache-Control', value: 'no-store' },
+          { key: 'Content-Security-Policy', value: staticAssetCsp },
+        ],
+      },
+      {
+        source: '/assets/:path*',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' },
+          { key: 'Content-Security-Policy', value: staticAssetCsp },
+        ],
+      },
       {
         source: '/opengraph-image',
         headers: [
           { key: 'Cross-Origin-Resource-Policy', value: 'cross-origin' },
           { key: 'Cache-Control', value: 'public, max-age=86400' },
+          { key: 'Content-Security-Policy', value: staticAssetCsp },
         ],
       },
       {
         source: '/icon.svg',
-        headers: [{ key: 'Cross-Origin-Resource-Policy', value: 'cross-origin' }],
+        headers: [
+          { key: 'Cross-Origin-Resource-Policy', value: 'cross-origin' },
+          { key: 'Content-Security-Policy', value: staticAssetCsp },
+        ],
       },
-      { source: '/.well-known/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=3600, must-revalidate' }] },
+      {
+        source: '/.well-known/:path*',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=3600, must-revalidate' },
+          { key: 'Content-Security-Policy', value: staticAssetCsp },
+        ],
+      },
       {
         source: '/.well-known/assetlinks.json',
         headers: [{ key: 'Content-Type', value: 'application/json; charset=utf-8' }],
@@ -100,7 +120,13 @@ const nextConfig = {
         source: '/.well-known/apple-app-site-association',
         headers: [{ key: 'Content-Type', value: 'application/json; charset=utf-8' }],
       },
-      { source: '/whatsnew/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=300, must-revalidate' }] },
+      {
+        source: '/whatsnew/:path*',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=300, must-revalidate' },
+          { key: 'Content-Security-Policy', value: staticAssetCsp },
+        ],
+      },
     ];
   },
 };

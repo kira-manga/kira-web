@@ -34,6 +34,14 @@ const DOC_COMBOS = [
 const LIGHT_AR_COMBO = { id: 'light-ar', theme: 'light', lang: 'ar' };
 const REPRESENTATIVE_LIGHT_AR_DOC_IDS = new Set(['activate', 'guide', 'privacy', 'support']);
 
+const ARABIC_SSR_ROUTES = [
+  { id: 'ar-home', route: '/ar/', expectedCanonicalSuffix: '/ar/' },
+  { id: 'ar-tutorials', route: '/ar/tutorials/', expectedCanonicalSuffix: '/ar/tutorials/' },
+  { id: 'ar-tutorial-detail', route: '/ar/tutorials/getting-started/', expectedCanonicalSuffix: '/ar/tutorials/getting-started/' },
+];
+
+const ARABIC_SSR_THEMES = ['dark', 'light'];
+
 const DEGRADED_COMBOS = [
   { id: 'dark-en', theme: 'dark', lang: 'en' },
   { id: 'dark-ar', theme: 'dark', lang: 'ar' },
@@ -561,6 +569,7 @@ async function captureScenario({
   expectedStatus = 200,
   theme,
   lang,
+  omitLangQuery = false,
   viewportName,
   relativeFile,
   action,
@@ -622,10 +631,28 @@ async function captureScenario({
       }
     });
 
-    const targetUrl = `${origin}${route}?theme=${theme}&lang=${lang}`;
+    const query = omitLangQuery ? `?theme=${theme}` : `?theme=${theme}&lang=${lang}`;
+    const targetUrl = `${origin}${route}${query}`;
     const response = await page.goto(targetUrl, { waitUntil: 'networkidle', timeout: 30_000 });
     assert.ok(response, `Navigation returned null response for ${targetUrl}`);
     assert.equal(response.status(), expectedStatus, `Unexpected status for ${relativeFile} (${targetUrl})`);
+
+    const cspHeader = response.headers()['content-security-policy'] ?? '';
+    const scriptSrcMatch = cspHeader.match(/script-src\s+([^;]+)/);
+    assert.ok(scriptSrcMatch, `${relativeFile}: missing script-src in Content-Security-Policy header`);
+    assert.ok(
+      !scriptSrcMatch[1].includes("'unsafe-inline'"),
+      `${relativeFile}: script-src must not include unsafe-inline (${cspHeader})`,
+    );
+    assert.match(
+      scriptSrcMatch[1],
+      /'nonce-[A-Za-z0-9+/=]+'/,
+      `${relativeFile}: script-src must include a per-request nonce (${cspHeader})`,
+    );
+    assert.ok(
+      scriptSrcMatch[1].includes("'strict-dynamic'"),
+      `${relativeFile}: script-src must include strict-dynamic (${cspHeader})`,
+    );
 
     if (action) {
       await action(page);
@@ -801,6 +828,55 @@ async function main() {
                   );
                 }
               : undefined,
+          });
+        }
+      }
+    }
+
+    // 2b. Representative crawlable /ar/ SSR routes (3 routes x 2 themes x 2 viewports = 12 PNGs)
+    for (const entry of ARABIC_SSR_ROUTES) {
+      for (const theme of ARABIC_SSR_THEMES) {
+        for (const viewportName of ['desktop', 'mobile']) {
+          tasks.push({
+            origin: healthyInstance.origin,
+            instance: 'healthy-ar-ssr',
+            route: entry.route,
+            expectedStatus: 200,
+            theme,
+            lang: 'ar',
+            omitLangQuery: true,
+            viewportName,
+            relativeFile: `healthy/${entry.id}--${theme}-ar--${viewportName}.png`,
+            verify: async (page) => {
+              const seo = await page.evaluate(() => {
+                const canonical = document.querySelector('link[rel="canonical"]')?.getAttribute('href') ?? '';
+                const alternates = Object.fromEntries(
+                  [...document.querySelectorAll('link[rel="alternate"][hreflang]')].map((el) => [
+                    el.getAttribute('hreflang'),
+                    el.getAttribute('href'),
+                  ]),
+                );
+                return {
+                  title: document.title,
+                  canonical,
+                  alternates,
+                  lang: document.documentElement.lang,
+                  dir: document.documentElement.dir,
+                  dataLang: document.documentElement.dataset.lang,
+                };
+              });
+              assert.equal(seo.lang, 'ar', `${entry.route}: expected html[lang="ar"]`);
+              assert.equal(seo.dir, 'rtl', `${entry.route}: expected html[dir="rtl"]`);
+              assert.equal(seo.dataLang, 'ar', `${entry.route}: expected html[data-lang="ar"]`);
+              assert.match(seo.title, /[\u0600-\u06FF]/, `${entry.route}: expected Arabic <title>, got ${seo.title}`);
+              assert.ok(
+                seo.canonical.endsWith(entry.expectedCanonicalSuffix),
+                `${entry.route}: expected canonical ending with ${entry.expectedCanonicalSuffix}, got ${seo.canonical}`,
+              );
+              assert.ok(seo.alternates.en, `${entry.route}: missing hreflang="en" alternate`);
+              assert.ok(seo.alternates.ar, `${entry.route}: missing hreflang="ar" alternate`);
+              assert.ok(seo.alternates['x-default'], `${entry.route}: missing hreflang="x-default" alternate`);
+            },
           });
         }
       }

@@ -3,9 +3,11 @@
 import { useSyncExternalStore } from 'react';
 
 import { GlobeIcon, MoonIcon, SunIcon } from '@/components/ui/icons';
+import { useRouteLocale } from '@/components/ui/locale-context';
 import { liveAppScreenSources, media, type AppScreenKey } from '@/content/media';
 import { siteCopy } from '@/content/site';
 import type { Language, Theme } from '@/content/types';
+import { localizePath } from '@/lib/locale';
 
 interface Preferences {
   theme: Theme;
@@ -49,8 +51,21 @@ function subscribePreferences(onStoreChange: () => void) {
   return () => window.removeEventListener(preferenceEvent, onStoreChange);
 }
 
+function subscribeHydration() {
+  return () => {};
+}
+
+export function useHydrated(): boolean {
+  return useSyncExternalStore(subscribeHydration, () => true, () => false);
+}
+
 export function useKiraPreferences() {
-  const snapshot = useSyncExternalStore(subscribePreferences, preferenceSnapshot, () => 'dark:en');
+  const ssrLocale = useRouteLocale();
+  const snapshot = useSyncExternalStore(
+    subscribePreferences,
+    preferenceSnapshot,
+    () => `dark:${ssrLocale}` as const,
+  );
   const [theme, language] = snapshot.split(':') as [Theme, Language];
   const preferences = { theme, language };
 
@@ -66,6 +81,23 @@ export function PreferenceControls({ compact = false }: { compact?: boolean }) {
   const isDark = preferences.theme === 'dark';
   const isArabic = preferences.language === 'ar';
 
+  const handleLanguageToggle = () => {
+    const nextLanguage: Language = isArabic ? 'en' : 'ar';
+    update({ ...preferences, language: nextLanguage });
+    if (typeof window !== 'undefined') {
+      const nextPath = localizePath(window.location.pathname, nextLanguage);
+      const params = new URLSearchParams(window.location.search);
+      params.delete('lang');
+      const query = params.toString();
+      const nextUrl = `${nextPath}${query ? `?${query}` : ''}${window.location.hash}`;
+      try {
+        window.history.replaceState(null, '', nextUrl);
+      } catch {
+        /* ignore unavailable history API */
+      }
+    }
+  };
+
   return (
     <div className={compact ? 'preferenceControls preferenceControlsCompact' : 'preferenceControls'}>
       <button
@@ -80,7 +112,7 @@ export function PreferenceControls({ compact = false }: { compact?: boolean }) {
         type="button"
         className="languageToggle"
         aria-label={(isArabic ? siteCopy.preferences.switchToEnglish : siteCopy.preferences.switchToArabic)[preferences.language]}
-        onClick={() => update({ ...preferences, language: isArabic ? 'en' : 'ar' })}
+        onClick={handleLanguageToggle}
       >
         <GlobeIcon /><span>{isArabic ? siteCopy.preferences.languageToggle.english : siteCopy.preferences.languageToggle.arabic}</span>
       </button>
@@ -100,17 +132,50 @@ export function LiveAppScreen({ eager = false }: { eager?: boolean }) {
   );
 }
 
-export function AppScreen({ screen, eager = false }: { screen: AppScreenKey; eager?: boolean }) {
+export function AppScreen({
+  screen,
+  eager = false,
+  load = true,
+}: {
+  screen: AppScreenKey;
+  eager?: boolean;
+  load?: boolean;
+}) {
   const { preferences } = useKiraPreferences();
+  const hydrated = useHydrated();
   const asset = media.appScreens[screen];
   const source = asset.variants[`${preferences.language}-${preferences.theme}`];
 
+  if (eager) {
+    return (
+      <span
+        className="liveAppScreen liveAppScreenEager appScreenEager"
+        data-screen={screen}
+        role="img"
+        aria-label={asset.alt[preferences.language]}
+      />
+    );
+  }
+
   return (
     <span
-      className={eager ? 'liveAppScreen liveAppScreenEager' : 'liveAppScreen'}
+      className="liveAppScreen appScreenSlot"
       role="img"
       aria-label={asset.alt[preferences.language]}
-      style={{ backgroundImage: `url("${source}")` }}
-    />
+    >
+      {hydrated && load ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          className="appScreenImg"
+          src={source}
+          alt=""
+          aria-hidden="true"
+          width={asset.width}
+          height={asset.height}
+          loading="lazy"
+          decoding="async"
+        />
+      ) : null}
+    </span>
   );
 }

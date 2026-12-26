@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { ArrowIcon, BookIcon, DownloadIcon, SearchIcon, SettingsIcon } from '@/components/ui/icons';
 import { LocalizedText } from '@/components/ui/localized-text';
 import { homeCopy } from '@/content/home';
+import type { Language } from '@/content/types';
+import { localizePath } from '@/lib/locale';
 import { getTutorials, type TutorialCategory } from '@/lib/tutorial-api';
 import { formatTutorialCount } from '@/lib/tutorial-counts';
 
@@ -16,8 +18,9 @@ const tutorialIcons = {
   settings: SettingsIcon,
 } satisfies Record<TutorialCategory['iconCode'], typeof BookIcon>;
 
-export function TutorialPreviewFallback() {
+export function TutorialPreviewFallback({ locale = 'en' }: { locale?: Language }) {
   const copy = homeCopy.tutorials;
+  const tutorialsHref = localizePath('/tutorials', locale) as Route;
 
   return (
     <section className={styles.tutorialSection} aria-busy="true" aria-labelledby="tutorials-loading-title">
@@ -31,7 +34,7 @@ export function TutorialPreviewFallback() {
             />
           </h2>
           <p><LocalizedText en={copy.description.en} ar={copy.description.ar} /></p>
-          <Link className={styles.allTutorialsLink} href="/tutorials">
+          <Link className={styles.allTutorialsLink} href={tutorialsHref}>
             <LocalizedText en={copy.cta.en} ar={copy.cta.ar} /> <ArrowIcon />
           </Link>
         </div>
@@ -49,10 +52,11 @@ export function TutorialPreviewFallback() {
   );
 }
 
-export async function TutorialPreview() {
+export async function TutorialPreview({ locale = 'en' }: { locale?: Language }) {
   const copy = homeCopy.tutorials;
   const result = await getTutorials({ featured: true });
   const previewTutorials = result.status === 'ok' ? result.data : [];
+  const tutorialsHref = localizePath('/tutorials', locale) as Route;
 
   return (
     <section className={styles.tutorialSection} id="tutorials" aria-labelledby="tutorials-title">
@@ -66,7 +70,7 @@ export async function TutorialPreview() {
             />
           </h2>
           <p><LocalizedText en={copy.description.en} ar={copy.description.ar} /></p>
-          <Link className={styles.allTutorialsLink} href="/tutorials">
+          <Link className={styles.allTutorialsLink} href={tutorialsHref}>
             <LocalizedText en={copy.cta.en} ar={copy.cta.ar} /> <ArrowIcon />
           </Link>
         </div>
@@ -99,7 +103,7 @@ export async function TutorialPreview() {
                 const Icon = tutorialIcons[tutorial.category.iconCode];
                 const step = String(index + 1).padStart(2, '0');
                 return (
-                  <Link href={`/tutorials/${tutorial.slug}` as Route} className={styles.guideRow} key={tutorial.slug}>
+                  <Link href={localizePath(`/tutorials/${tutorial.slug}`, locale) as Route} className={styles.guideRow} key={tutorial.slug}>
                     <span className={styles.guideIcon}><Icon /></span>
                     <span className={styles.guideMeta}>
                       <small>{step} · <LocalizedText en={tutorial.duration.en.toUpperCase()} ar={tutorial.duration.ar} /></small>

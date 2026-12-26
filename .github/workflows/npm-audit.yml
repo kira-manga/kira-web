@@ -1,0 +1,60 @@
+name: Advisory dependency audit
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/npm-audit.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  npm-audit:
+    name: npm-audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Run non-blocking production dependency audit
+        continue-on-error: true
+        run: |
+          set +e
+          npm audit --omit=dev --audit-level=moderate
+          status=$?
+          {
+            echo "## Advisory npm audit (production dependencies)"
+            if [ "$status" -eq 0 ]; then
+              echo "- Status: no moderate or higher production vulnerabilities detected."
+            else
+              echo "- Status: advisory findings detected (exit code $status). Review job logs."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+      - name: Run non-blocking full dependency audit
+        continue-on-error: true
+        run: |
+          set +e
+          npm audit --audit-level=high
+          status=$?
+          {
+            echo "## Advisory npm audit (all dependencies, high+)"
+            if [ "$status" -eq 0 ]; then
+              echo "- Status: no high or critical vulnerabilities detected."
+            else
+              echo "- Status: advisory findings detected (exit code $status). Review job logs."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"

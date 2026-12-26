@@ -70,7 +70,17 @@ async function productionRegression() {
     categories: '/api/v1/tutorial-categories', detail: '/api/v1/tutorials/steady-guide',
     archive: '/api/v1/tutorials/archive-guide',
   };
-  const staticRoutes = ['/', '/activate/', '/tutorials/', '/guide/', '/support/', '/privacy/', '/terms/', '/takedown/', '/data-deletion/'];
+  const staticRoutes = [
+    '/', '/ar/',
+    '/activate/', '/ar/activate/',
+    '/tutorials/', '/ar/tutorials/',
+    '/guide/', '/ar/guide/',
+    '/support/', '/ar/support/',
+    '/privacy/', '/ar/privacy/',
+    '/terms/', '/ar/terms/',
+    '/takedown/', '/ar/takedown/',
+    '/data-deletion/', '/ar/data-deletion/',
+  ];
   const unavailable = {
     home: 'Tutorial previews are temporarily unavailable.',
     library: 'Tutorials are temporarily unavailable.',
@@ -242,6 +252,7 @@ async function productionRegression() {
     assert.match(result.library.text, new RegExp(`<button\\b[^>]*>CACHE CATEGORY ${value}</button>`));
     assert.ok(!result.library.text.includes(unavailable.library));
     assert.ok(sitemapRoutes(result.sitemap.text).includes(`/tutorials/catalog-${value.toLowerCase()}/`));
+    assert.ok(sitemapRoutes(result.sitemap.text).includes(`/ar/tutorials/catalog-${value.toLowerCase()}/`));
     assertDetail(result.detail, `CACHE DETAIL ${value}`);
   }
   function assertEmptyCollections(result) {
@@ -398,13 +409,43 @@ async function productionRegression() {
       assert.ok(csp.includes("base-uri 'none'"), `Expected base-uri 'none' in CSP: ${csp}`);
       assert.ok(csp.includes("frame-ancestors 'none'"), `Expected frame-ancestors 'none' in CSP: ${csp}`);
       assert.ok(csp.includes("object-src 'none'"), `Expected object-src 'none' in CSP: ${csp}`);
+      const scriptSrcMatch = csp.match(/script-src\s+([^;]+)/);
+      assert.ok(scriptSrcMatch, `Expected script-src directive in CSP: ${csp}`);
+      assert.ok(!scriptSrcMatch[1].includes("'unsafe-inline'"), `script-src must not allow unsafe-inline: ${csp}`);
+      assert.ok(scriptSrcMatch[1].includes("'strict-dynamic'"), `script-src must include strict-dynamic: ${csp}`);
+      const nonceMatch = scriptSrcMatch[1].match(/'nonce-([A-Za-z0-9+/=]+)'/);
+      assert.ok(nonceMatch, `script-src must include a cryptographic nonce: ${csp}`);
       if (csp.includes('upgrade-insecure-requests')) {
         assert.equal(
           privacyRes.headers.get('strict-transport-security'),
           'max-age=63072000; includeSubDomains',
         );
       }
-      await privacyRes.text();
+      const privacyHtml = await privacyRes.text();
+      assert.ok(
+        privacyHtml.includes(`nonce="${nonceMatch[1]}"`),
+        'Rendered HTML inline script must receive the per-request CSP nonce',
+      );
+
+      const secondPrivacyRes = await fetch(`${webOrigin}/privacy/`, { signal });
+      const secondCsp = secondPrivacyRes.headers.get('content-security-policy') ?? '';
+      const secondNonceMatch = secondCsp.match(/'nonce-([A-Za-z0-9+/=]+)'/);
+      assert.ok(secondNonceMatch, `Expected nonce on second request: ${secondCsp}`);
+      assert.notEqual(secondNonceMatch[1], nonceMatch[1], 'CSP nonce must rotate on every request');
+      await secondPrivacyRes.text();
+
+      const arabicHomeRes = await fetch(`${webOrigin}/ar/`, {
+        headers: { 'User-Agent': 'Twitterbot' },
+        signal,
+      });
+      assert.equal(arabicHomeRes.status, 200);
+      const arabicHomeHtml = await arabicHomeRes.text();
+      assert.match(arabicHomeHtml, /<html\b[^>]*\blang="ar"[^>]*\bdir="rtl"[^>]*\bdata-lang="ar"/);
+      assert.match(arabicHomeHtml, /<title>[^<]*كيرا مانجا[^<]*<\/title>/);
+      assert.match(arabicHomeHtml, /rel="canonical"[^>]*href="https:\/\/kiramanga\.me\/ar\/"/);
+      assert.match(arabicHomeHtml, /rel="alternate"[^>]*hrefLang="en"|hreflang="en"/i);
+      assert.match(arabicHomeHtml, /rel="alternate"[^>]*hrefLang="ar"|hreflang="ar"/i);
+      assert.match(arabicHomeHtml, /rel="alternate"[^>]*hrefLang="x-default"|hreflang="x-default"/i);
 
       const helpRedirect = await fetch(`${webOrigin}/video/help_video.mp4`, { redirect: 'manual', signal });
       assert.equal(helpRedirect.status, 308);

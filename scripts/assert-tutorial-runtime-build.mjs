@@ -8,11 +8,17 @@ export async function assertTutorialRuntimeBuild(root) {
   for (const route of routes) {
     const pathname = route === '/' ? route : route.replace(/\/$/, '');
     assert.ok(
-      pathname !== '/' && pathname !== '/sitemap.xml' && pathname !== '/tutorials' && !pathname.startsWith('/tutorials/'),
+      pathname !== '/'
+        && pathname !== '/ar'
+        && pathname !== '/sitemap.xml'
+        && pathname !== '/tutorials'
+        && !pathname.startsWith('/tutorials/')
+        && pathname !== '/ar/tutorials'
+        && !pathname.startsWith('/ar/tutorials/'),
       `Backend-dependent route was prerendered: ${route}`,
     );
   }
-  for (const artifact of ['index.html', 'tutorials.html', 'sitemap.xml.body']) {
+  for (const artifact of ['index.html', 'ar.html', 'tutorials.html', 'ar/tutorials.html', 'sitemap.xml.body']) {
     await assert.rejects(
       access(path.join(root, '.next/server/app', artifact)),
       { code: 'ENOENT' },

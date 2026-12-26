@@ -1,12 +1,45 @@
 import type { Metadata } from 'next';
 
 import { siteConfig } from '@/content/site';
+import type { Language } from '@/content/types';
+import { buildAlternates } from '@/lib/locale';
 
 export interface DocumentMetadata {
   title: string;
   description: string;
   canonical: `/${string}`;
 }
+
+const arabicDocumentMetadata: Record<string, { title: string; description: string }> = {
+  '/activate': {
+    title: 'تفعيل كيرا',
+    description: 'افتح رابط التفعيل في تطبيق كيرا مانجا أو أكمل التفعيل يدويًا في بضع خطوات سريعة.',
+  },
+  '/guide': {
+    title: 'دليل البدء السريع',
+    description: 'ابدأ استخدام كيرا مانجا خلال دقائق: أنشئ مكتبتك، نزّل الفصول، واضبط القارئ بسهولة.',
+  },
+  '/support': {
+    title: 'الدعم والمساعدة',
+    description: 'تواصل مع دعم كيرا مانجا للاستفسارات، حل المشكلات التقنية، وبلاغات المحتوى والخصوصية.',
+  },
+  '/privacy': {
+    title: 'سياسة الخصوصية',
+    description: 'سياسة الخصوصية لتطبيق وموقع كيرا مانجا (النص القانوني المرجعي متاح بالإنجليزية).',
+  },
+  '/terms': {
+    title: 'شروط الاستخدام',
+    description: 'شروط استخدام تطبيق وموقع كيرا مانجا (النص القانوني المرجعي متاح بالإنجليزية).',
+  },
+  '/takedown': {
+    title: 'إزالة المحتوى وحقوق النشر',
+    description: 'إرشادات تقديم طلبات إزالة المحتوى وحقوق النشر في كيرا مانجا.',
+  },
+  '/data-deletion': {
+    title: 'حذف البيانات',
+    description: 'تعرّف على كيفية حذف بيانات القراءة المحلية وطلب حذف بيانات التواصل في كيرا مانجا.',
+  },
+};
 
 export type InlineToken =
   | { kind: 'strong'; text: string }
@@ -56,24 +89,35 @@ export const inlineCode = (text: string): InlineToken => ({ kind: 'code', text }
 export const contentLink = (text: string, href: string): InlineToken => ({ kind: 'link', text, href });
 export const lineBreak = (): InlineToken => ({ kind: 'break' });
 
-export function createDocumentMetadata({ title, description, canonical }: DocumentMetadata): Metadata {
-  const fullTitle = `${title} — ${siteConfig.name}`;
-  const normalizedCanonical = canonical.endsWith('/') ? canonical : `${canonical}/`;
+export function createDocumentMetadata(
+  { title, description, canonical }: DocumentMetadata,
+  locale: Language = 'en',
+): Metadata {
+  const arabic = arabicDocumentMetadata[canonical];
+  const resolvedTitle = locale === 'ar' && arabic ? arabic.title : title;
+  const resolvedDescription = locale === 'ar' && arabic ? arabic.description : description;
+  const siteName = locale === 'ar' ? siteConfig.arabicName : siteConfig.name;
+  const fullTitle = `${resolvedTitle} — ${siteName}`;
+  const alternates = buildAlternates(canonical, locale);
+  const ogUrl = typeof alternates.canonical === 'string' ? alternates.canonical : canonical;
+
   return {
-    title,
-    description,
-    alternates: { canonical },
+    title: resolvedTitle,
+    description: resolvedDescription,
+    alternates,
     openGraph: {
       type: 'website',
-      url: normalizedCanonical,
-      siteName: siteConfig.name,
+      locale: locale === 'ar' ? 'ar_AR' : 'en_US',
+      alternateLocale: locale === 'ar' ? ['en_US'] : ['ar_AR'],
+      url: ogUrl,
+      siteName,
       title: fullTitle,
-      description,
+      description: resolvedDescription,
     },
     twitter: {
       card: 'summary_large_image',
       title: fullTitle,
-      description,
+      description: resolvedDescription,
     },
   };
 }
