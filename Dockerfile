@@ -24,6 +24,7 @@ ENV KIRA_WEB_PRODUCTION=$KIRA_WEB_PRODUCTION \
 RUN npm run verify
 
 FROM node:24.24.0-alpine3.24@sha256:0a86784c21bbebb1d901d01fcfb06659da580c0d7e81a712d93e4fa2fb3a89f0 AS runtime
+ARG KIRA_WEB_PRODUCTION=false
 ARG KIRA_WEB_SOURCE_REVISION
 LABEL org.opencontainers.image.title="Kira Web" \
       org.opencontainers.image.description="Kira Manga web application" \
@@ -48,6 +49,7 @@ RUN apk add --no-cache --upgrade \
 ENV NODE_ENV=production \
     HOSTNAME=0.0.0.0 \
     PORT=8080 \
+    KIRA_WEB_PRODUCTION=$KIRA_WEB_PRODUCTION \
     KIRA_TUTORIAL_API_URL=http://backend:8080 \
     NEXT_TELEMETRY_DISABLED=1
 WORKDIR /app

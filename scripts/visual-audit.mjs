@@ -957,9 +957,59 @@ async function main() {
             const prefButtons = page.locator('.headerActions .preferenceControls button');
             await prefButtons.nth(0).click();
             await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
-            await prefButtons.nth(1).click();
-            await page.waitForFunction(
-              () => document.documentElement.dataset.lang === 'ar' && document.documentElement.dir === 'rtl',
+
+            await Promise.all([
+              page.waitForNavigation({ waitUntil: 'networkidle', timeout: 15_000 }),
+              prefButtons.nth(1).click(),
+            ]);
+
+            const arState = await page.evaluate(() => ({
+              pathname: window.location.pathname,
+              lang: document.documentElement.lang,
+              dataLang: document.documentElement.dataset.lang,
+              dir: document.documentElement.dir,
+              theme: document.documentElement.dataset.theme,
+              title: document.title,
+              canonical: document.querySelector('link[rel="canonical"]')?.getAttribute('href') ?? '',
+              navHrefs: [...document.querySelectorAll('.desktopNav a')].map((a) => a.getAttribute('href')),
+            }));
+            assert.equal(arState.pathname, '/ar/', 'Language toggle EN -> AR must navigate to /ar/');
+            assert.equal(arState.lang, 'ar', 'Language toggle EN -> AR must set html[lang="ar"]');
+            assert.equal(arState.dataLang, 'ar', 'Language toggle EN -> AR must set data-lang="ar"');
+            assert.equal(arState.dir, 'rtl', 'Language toggle EN -> AR must set dir="rtl"');
+            assert.equal(arState.theme, 'light', 'Language toggle EN -> AR must preserve toggled light theme');
+            assert.match(arState.title, /[\u0600-\u06FF]/, `Expected Arabic <title> after toggle, got ${arState.title}`);
+            assert.ok(arState.canonical.endsWith('/ar/'), `Expected /ar/ canonical after toggle, got ${arState.canonical}`);
+            assert.ok(
+              arState.navHrefs.length > 0 && arState.navHrefs.every((href) => href?.startsWith('/ar/')),
+              `Expected Arabic header nav hrefs after toggle, got ${JSON.stringify(arState.navHrefs)}`,
+            );
+
+            await Promise.all([
+              page.waitForNavigation({ waitUntil: 'networkidle', timeout: 15_000 }),
+              page.locator('.headerActions .preferenceControls button').nth(1).click(),
+            ]);
+
+            const enState = await page.evaluate(() => ({
+              pathname: window.location.pathname,
+              lang: document.documentElement.lang,
+              dataLang: document.documentElement.dataset.lang,
+              dir: document.documentElement.dir,
+              theme: document.documentElement.dataset.theme,
+              title: document.title,
+              canonical: document.querySelector('link[rel="canonical"]')?.getAttribute('href') ?? '',
+              navHrefs: [...document.querySelectorAll('.desktopNav a')].map((a) => a.getAttribute('href')),
+            }));
+            assert.equal(enState.pathname, '/', 'Language toggle AR -> EN must navigate back to /');
+            assert.equal(enState.lang, 'en', 'Language toggle AR -> EN must set html[lang="en"]');
+            assert.equal(enState.dataLang, 'en', 'Language toggle AR -> EN must set data-lang="en"');
+            assert.equal(enState.dir, 'ltr', 'Language toggle AR -> EN must set dir="ltr"');
+            assert.equal(enState.theme, 'light', 'Language toggle AR -> EN must preserve light theme');
+            assert.match(enState.title, /Kira Manga/, `Expected English <title> after toggle back, got ${enState.title}`);
+            assert.equal(new URL(enState.canonical).pathname, '/', `Expected / canonical after toggle back, got ${enState.canonical}`);
+            assert.ok(
+              enState.navHrefs.length > 0 && enState.navHrefs.every((href) => href && !href.startsWith('/ar/')),
+              `Expected English header nav hrefs after toggle back, got ${JSON.stringify(enState.navHrefs)}`,
             );
           }
         },
@@ -978,15 +1028,19 @@ async function main() {
           viewportName,
           relativeFile: `interactive/tutorials-empty-search--${combo.id}--${viewportName}.png`,
           action: async (page) => {
+            const cardLinkSelector = combo.lang === 'ar' ? 'a[href^="/ar/tutorials/"]' : 'a[href^="/tutorials/"]';
+            const initialCardCount = await page.locator(`[data-kira-tutorials="available"] ${cardLinkSelector}`).count();
+            assert.equal(initialCardCount, 4, `Expected 4 localized tutorial cards matching ${cardLinkSelector} before search`);
             const searchInput = page.locator('input[type="search"]');
             await searchInput.fill('zzznomatch999');
-            await page.waitForFunction(() => {
+            await page.waitForFunction((selector) => {
               const container = document.querySelector('[data-kira-tutorials="available"]');
-              return container !== null && container.querySelectorAll('a[href^="/tutorials/"]').length === 0;
-            });
+              return container !== null && container.querySelectorAll(selector).length === 0;
+            }, cardLinkSelector);
           },
           verify: async (page) => {
-            const cardCount = await page.locator('[data-kira-tutorials="available"] a[href^="/tutorials/"]').count();
+            const cardLinkSelector = combo.lang === 'ar' ? 'a[href^="/ar/tutorials/"]' : 'a[href^="/tutorials/"]';
+            const cardCount = await page.locator(`[data-kira-tutorials="available"] ${cardLinkSelector}`).count();
             assert.equal(cardCount, 0, 'Empty search must show 0 tutorial cards');
           },
           afterScreenshot:

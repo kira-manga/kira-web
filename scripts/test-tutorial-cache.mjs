@@ -468,7 +468,61 @@ async function productionRegression() {
       assert.equal(assetRes.headers.get('cache-control'), 'public, max-age=86400, stale-while-revalidate=604800');
       await assetRes.text();
 
-      console.log('PASS standalone HTTP security headers, /video/help_video.mp4 redirect, CORP overrides, and asset caching.');
+      for (const metadataPath of ['/robots.txt', '/sitemap.xml', '/manifest.webmanifest']) {
+        const metaRes = await fetch(`${webOrigin}${metadataPath}`, { signal });
+        assert.equal(metaRes.status, 200, `Expected 200 from ${metadataPath}`);
+        const metaCsp = metaRes.headers.get('content-security-policy') ?? '';
+        assert.ok(metaCsp.includes("default-src 'none'"), `Expected staticAssetCsp on ${metadataPath}: ${metaCsp}`);
+        await metaRes.text();
+      }
+
+      const faviconRes = await fetch(`${webOrigin}/favicon.ico`, {
+        headers: { 'x-nonce': 'evil', 'x-kira-locale': 'ar' },
+        signal,
+      });
+      assert.equal(faviconRes.status, 404);
+      const faviconCsp = faviconRes.headers.get('content-security-policy') ?? '';
+      assert.match(faviconCsp, /script-src\s+[^;]*'nonce-[A-Za-z0-9+/=]{22,24}'/, `Expected nonce CSP on /favicon.ico: ${faviconCsp}`);
+      assert.ok(!faviconCsp.includes('evil'), 'Spoofed x-nonce must never appear in /favicon.ico CSP');
+      const faviconHtml = await faviconRes.text();
+      assert.ok(!faviconHtml.includes('nonce="evil"'), 'Spoofed x-nonce must never be reflected in /favicon.ico HTML');
+      assert.match(faviconHtml, /<html\b[^>]*\blang="en"[^>]*\bdir="ltr"[^>]*\bdata-lang="en"/, 'Spoofed x-kira-locale must be overwritten on /favicon.ico');
+
+      const spoofedPrivacyRes = await fetch(`${webOrigin}/privacy/`, {
+        headers: { 'x-nonce': 'evil', 'x-kira-locale': 'ar' },
+        signal,
+      });
+      assert.equal(spoofedPrivacyRes.status, 200);
+      const spoofedCsp = spoofedPrivacyRes.headers.get('content-security-policy') ?? '';
+      const spoofedNonceMatch = spoofedCsp.match(/'nonce-([A-Za-z0-9+/=]{22,24})'/);
+      assert.ok(spoofedNonceMatch, `Expected valid nonce CSP on spoofed /privacy/ request: ${spoofedCsp}`);
+      assert.notEqual(spoofedNonceMatch[1], 'evil');
+      const spoofedHtml = await spoofedPrivacyRes.text();
+      assert.ok(!spoofedHtml.includes('nonce="evil"'), 'Spoofed x-nonce must never be reflected in /privacy/ HTML');
+      assert.ok(spoofedHtml.includes(`nonce="${spoofedNonceMatch[1]}"`), 'Overwritten nonce must be emitted in /privacy/ HTML');
+      assert.match(spoofedHtml, /<html\b[^>]*\blang="en"[^>]*\bdir="ltr"[^>]*\bdata-lang="en"/, 'Spoofed x-kira-locale must be overwritten to en on /privacy/');
+
+      const unanchoredRes = await fetch(`${webOrigin}/robots.txt-probe`, {
+        headers: { 'x-nonce': 'evil', 'x-kira-locale': 'ar' },
+        signal,
+      });
+      assert.equal(unanchoredRes.status, 404);
+      const unanchoredCsp = unanchoredRes.headers.get('content-security-policy') ?? '';
+      assert.match(unanchoredCsp, /'nonce-[A-Za-z0-9+/=]{22,24}'/, `Unanchored /robots.txt-probe must receive nonce CSP: ${unanchoredCsp}`);
+      const unanchoredHtml = await unanchoredRes.text();
+      assert.ok(!unanchoredHtml.includes('nonce="evil"'), 'Spoofed x-nonce must never be reflected on /robots.txt-probe');
+      assert.match(unanchoredHtml, /<html\b[^>]*\blang="en"[^>]*\bdir="ltr"[^>]*\bdata-lang="en"/, 'Spoofed x-kira-locale must be overwritten on /robots.txt-probe');
+
+      const arabicNotFoundRes = await fetch(`${webOrigin}/ar/not-found-probe/`, {
+        headers: { 'User-Agent': 'Twitterbot' },
+        signal,
+      });
+      assert.equal(arabicNotFoundRes.status, 404);
+      const arabicNotFoundHtml = await arabicNotFoundRes.text();
+      assert.match(arabicNotFoundHtml, /<html\b[^>]*\blang="ar"[^>]*\bdir="rtl"[^>]*\bdata-lang="ar"/);
+      assert.match(arabicNotFoundHtml, /href="\/ar\/"/);
+
+      console.log('PASS standalone HTTP security headers, /video/help_video.mp4 redirect, CORP overrides, metadata CSP, spoofed-header isolation, and asset caching.');
     }
 
     const coldFailures = transportOnly ? transportFailures : ['network', 'http', 'json', 'schema', 'collection404'];

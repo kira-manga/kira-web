@@ -120,6 +120,7 @@ async function fixture(scratch) {
   } }];
   const apple = { applinks: { apps: [], details: [{ appID: '7CGZ2343AA.me.manga.kira', components: [
     { '/': '/activate', comment: 'Comments and component/key order are not policy.' }, { '/': '/activate/*' },
+    { '/': '/ar/activate', comment: 'Arabic activation landing path.' }, { '/': '/ar/activate/*' },
   ] }] } };
   currentTest = 'read-only predicates and exact association semantics';
   assert.equal(categoriesReady([]), true);
@@ -172,6 +173,7 @@ async function fixture(scratch) {
     (v) => { v.applinks.details.push(v.applinks.details[0]); },
     (v) => { v.applinks.details[0].components.pop(); },
     (v) => { v.applinks.details[0].components[0]['/'] = '/*'; },
+    (v) => { v.applinks.details[0].components[2]['/'] = '/ar/*'; },
     (v) => { v.applinks.details[0].components[0].exclude = true; },
     (v) => { v.applinks.details[0].components[0]['?'] = { code: '*' }; },
     (v) => { v.applinks.details[0].components[0]['#'] = 'only'; },
@@ -322,7 +324,7 @@ async function fixture(scratch) {
         ...android[0].target, sha256_cert_fingerprints: [Array(32).fill('CD').join(':')],
       } }]), 'association', '/.well-known/assetlinks.json'],
       ['wrong Apple activation policy', jsonAt('/.well-known/apple-app-site-association', { applinks: { apps: [], details: [{
-        appID: '7CGZ2343AA.me.manga.kira', components: [{ '/': '/*' }, { '/': '/activate' }],
+        appID: '7CGZ2343AA.me.manga.kira', components: [{ '/': '/*' }, { '/': '/activate' }, { '/': '/ar/activate/*' }, { '/': '/ar/activate' }],
       }] } }), 'association', '/.well-known/apple-app-site-association'],
       ['stale-good SSR cannot hide live API outage', at('/api/v1/tutorials', (p) => { p.status = 503; p.body = 'DO_NOT_LOG_FIXTURE_BODY'; }), 'status', '/api/v1/tutorials'],
       ['stale-good SSR cannot hide malformed JSON', at('/api/v1/tutorials', (p) => { p.body = 'DO_NOT_LOG_FIXTURE_BODY'; }), 'json', '/api/v1/tutorials'],

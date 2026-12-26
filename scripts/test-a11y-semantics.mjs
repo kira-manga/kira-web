@@ -103,6 +103,7 @@ register(
   import.meta.url,
 );
 
+const { LocaleProvider } = await import('../src/components/ui/locale-context.tsx');
 const { PreferenceControls } = await import('../src/components/ui/preferences.tsx');
 const { ReaderShowcase } = await import('../src/components/home/reader-showcase.tsx');
 const { siteCopy } = await import('../src/content/site.ts');
@@ -332,6 +333,46 @@ test('ReaderShowcase renders group switcher semantics, 6 native buttons, and non
         `${context}: AppScreen #${index} (${tab.key}) must have localized alt text`,
       );
     }
+  }
+});
+
+test('Arabic LocaleProvider SSR renders localized PreferenceControls and ReaderShowcase without document', () => {
+  for (const compact of [false, true]) {
+    const html = renderWithPreferences(
+      React.createElement(
+        LocaleProvider,
+        { locale: 'ar' },
+        React.createElement(PreferenceControls, { compact }),
+      ),
+      null,
+    );
+    const buttons = findOpeningTags(html, 'button');
+    assert.equal(buttons.length, 2, `Arabic SSR PreferenceControls (compact=${compact}) must render 2 buttons`);
+    assert.equal(buttons[0].attrs.get('aria-label'), siteCopy.preferences.useLightTheme.ar);
+    assert.equal(buttons[1].attrs.get('aria-label'), siteCopy.preferences.switchToEnglish.ar);
+    assert.ok(html.includes(`<span>${siteCopy.preferences.languageToggle.english}</span>`));
+    assert.doesNotMatch(html, /aria-pressed/i);
+  }
+
+  const showcaseHtml = renderWithPreferences(
+    React.createElement(
+      LocaleProvider,
+      { locale: 'ar' },
+      React.createElement(ReaderShowcase),
+    ),
+    null,
+  );
+  assert.ok(showcaseHtml.includes(`<span class="windowTitle">${homeCopy.screens.windowTitle.ar}</span>`));
+  const screenTabsMatch = showcaseHtml.match(/<div\b[^>]*\bclass="[^"]*\bscreenTabs\b[^"]*"[^>]*>([\s\S]*?)<\/div>/);
+  assert.ok(screenTabsMatch, 'Arabic SSR ReaderShowcase must render .screenTabs container');
+  const screenTabsTag = findOpeningTags(screenTabsMatch[0], 'div')[0];
+  assert.equal(screenTabsTag.attrs.get('role'), 'group');
+  assert.equal(screenTabsTag.attrs.get('aria-label'), homeCopy.screens.switcherLabel.ar);
+
+  const screenImages = findOpeningTags(showcaseHtml, 'span').filter((span) => span.attrs.get('role') === 'img');
+  assert.equal(screenImages.length, 6);
+  for (const [index, tab] of homeCopy.screens.tabs.entries()) {
+    assert.equal(screenImages[index].attrs.get('aria-label'), media.appScreens[tab.key].alt.ar);
   }
 });
 

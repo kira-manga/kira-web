@@ -90,8 +90,8 @@ export function appleAssociationReady(value) {
   const entry = value.applinks.details[0];
   return keys(entry, ['appID', 'components'])
     && entry.appID === `${identifiers.__APPLE_TEAM_ID__}.${identifiers.__IOS_BUNDLE_ID__}`
-    && Array.isArray(entry.components) && entry.components.length === 2
-    && ['/activate/*', '/activate'].every((match) => entry.components.some((component) => object(component)
+    && Array.isArray(entry.components) && entry.components.length === 4
+    && ['/activate/*', '/activate', '/ar/activate/*', '/ar/activate'].every((match) => entry.components.some((component) => object(component)
       && component['/'] === match && Object.keys(component).every((key) => key === '/' || key === 'comment')));
 }
 

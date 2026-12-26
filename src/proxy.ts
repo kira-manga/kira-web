@@ -36,6 +36,6 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|assets/|\\.well-known/|whatsnew/|kira-release\\.json|robots\\.txt|sitemap\\.xml|manifest\\.webmanifest|icon\\.svg|opengraph-image|favicon\\.ico).*)',
+    '/((?!_next/static/|assets/|\\.well-known/|whatsnew/|(?:_next/image|kira-release\\.json|robots\\.txt|sitemap\\.xml|manifest\\.webmanifest|icon\\.svg|opengraph-image)$).*)',
   ],
 };

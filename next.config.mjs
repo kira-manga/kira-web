@@ -77,6 +77,24 @@ const nextConfig = {
     return [
       { source: '/:path*', headers: securityHeaders },
       {
+        source: '/robots.txt',
+        headers: [
+          { key: 'Content-Security-Policy', value: staticAssetCsp },
+        ],
+      },
+      {
+        source: '/sitemap.xml',
+        headers: [
+          { key: 'Content-Security-Policy', value: staticAssetCsp },
+        ],
+      },
+      {
+        source: '/manifest.webmanifest',
+        headers: [
+          { key: 'Content-Security-Policy', value: staticAssetCsp },
+        ],
+      },
+      {
         source: '/kira-release.json',
         headers: [
           { key: 'Cache-Control', value: 'no-store' },

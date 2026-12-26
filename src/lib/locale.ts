@@ -4,6 +4,12 @@ import type { Language } from '@/content/types';
 
 export const LOCALE_HEADER = 'x-kira-locale';
 
+export function parseLocaleHeader(value: string | null): Language {
+  if (value === 'ar') return 'ar';
+  if (value === 'en') return 'en';
+  return 'en';
+}
+
 export function localeFromPathname(pathname: string): Language {
   return pathname === '/ar' || pathname.startsWith('/ar/') ? 'ar' : 'en';
 }
