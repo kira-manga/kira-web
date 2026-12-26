@@ -1,6 +1,12 @@
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
 
 export const NONCE_HEADER = 'x-nonce';
+export const NONCE_PATTERN = /^[A-Za-z0-9+/=]{22,24}$/;
+
+export function parseNonceHeader(value: string | null): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  return NONCE_PATTERN.test(value) ? value : undefined;
+}
 
 export function resolvePublicApiOrigin(
   rawUrl: string | undefined = process.env['NEXT_PUBLIC_KIRA_API_URL'] ?? process.env.NEXT_PUBLIC_KIRA_API_URL,

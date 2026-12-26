@@ -90,6 +90,7 @@ const {
 const { buildSitemapEntries, formatSitemapUrl } = await loadTypeScript('../src/lib/sitemap-entries.ts');
 const {
   LOCALE_HEADER,
+  parseLocaleHeader,
   localeFromPathname,
   stripLocalePrefix,
   localizePath,
@@ -97,6 +98,7 @@ const {
 } = await loadTypeScript('../src/lib/locale.ts');
 const {
   NONCE_HEADER,
+  parseNonceHeader,
   resolvePublicApiOrigin,
   shouldUpgradeInsecureRequests,
   generateNonce,
@@ -268,7 +270,7 @@ test('error boundary, UX keyboard shortcuts, mobile menu close, RTL flip, and ar
 
   assert.match(errorSource, /^'use client';/);
   assert.match(errorSource, /onClick=\{reset\}/);
-  assert.match(errorSource, /href="\/"/);
+  assert.match(errorSource, /href=\{localizePath\('\/',\s*preferences\.language\)\s+as\s+Route\}/);
 
   assert.match(librarySource, /event\.key !== '\/'/);
   assert.match(librarySource, /isContentEditable/);
@@ -442,6 +444,12 @@ test('CSP, HSTS, CORP, caching, redirect, and NEXT_PUBLIC_KIRA_API_URL validatio
     const assetHeaders = await getHeadersMap('case=assets', '/assets/:path*');
     assert.equal(assetHeaders.get('Cache-Control'), 'public, max-age=86400, stale-while-revalidate=604800');
     assert.match(assetHeaders.get('Content-Security-Policy') ?? '', /default-src 'none'/);
+
+    for (const metadataRoute of ['/robots.txt', '/sitemap.xml', '/manifest.webmanifest']) {
+      const metaHeaders = await getHeadersMap(`case=meta-${metadataRoute.slice(1)}`, metadataRoute);
+      assert.match(metaHeaders.get('Content-Security-Policy') ?? '', /default-src 'none'/);
+      assert.doesNotMatch(metaHeaders.get('Content-Security-Policy') ?? '', /\bupgrade-insecure-requests\b/);
+    }
 
     const config = await loadConfig('case=redirects');
     const redirects = await config.redirects();
@@ -672,4 +680,73 @@ test('Wave 3 #16: nonce-based CSP removes script-src unsafe-inline and npm-audit
   assert.match(auditWorkflowSource, /npm audit/);
   assert.doesNotMatch(auditWorkflowSource, /macos-/);
   assert.doesNotMatch(auditWorkflowSource, /: write/);
+});
+
+test('Post-closure audit (#20, #21): full language navigation, localized 404/error, proxy/header hardening, runtime Docker env, a11y & CI concurrency', async () => {
+  const validNonce = generateNonce();
+  assert.equal(parseNonceHeader(validNonce), validNonce);
+  assert.equal(parseNonceHeader('a'.repeat(22)), 'a'.repeat(22));
+  assert.equal(parseNonceHeader('evil'), undefined);
+  assert.equal(parseNonceHeader('a'.repeat(25)), undefined);
+  assert.equal(parseNonceHeader('bad nonce with spaces!!'), undefined);
+  assert.equal(parseNonceHeader(null), undefined);
+
+  assert.equal(parseLocaleHeader('ar'), 'ar');
+  assert.equal(parseLocaleHeader('en'), 'en');
+  assert.equal(parseLocaleHeader('fr'), 'en');
+  assert.equal(parseLocaleHeader(null), 'en');
+
+  const [
+    preferencesSource,
+    librarySource,
+    notFoundSource,
+    proxySource,
+    dockerfileSource,
+    tutorialsCss,
+    verifyWorkflow,
+    visualWorkflow,
+    auditWorkflow,
+    driftWorkflow,
+  ] = await Promise.all([
+    readFile(new URL('../src/components/ui/preferences.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../src/components/tutorials/tutorial-library.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../src/app/not-found.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../src/proxy.ts', import.meta.url), 'utf8'),
+    readFile(new URL('../Dockerfile', import.meta.url), 'utf8'),
+    readFile(new URL('../src/components/tutorials/tutorials.module.css', import.meta.url), 'utf8'),
+    readFile(new URL('../.github/workflows/verify.yml', import.meta.url), 'utf8'),
+    readFile(new URL('../.github/workflows/visual-audit.yml', import.meta.url), 'utf8'),
+    readFile(new URL('../.github/workflows/npm-audit.yml', import.meta.url), 'utf8'),
+    readFile(new URL('../.github/workflows/production-policy.yml', import.meta.url), 'utf8'),
+  ]);
+
+  assert.match(preferencesSource, /window\.location\.assign\(nextUrl\)/);
+  assert.doesNotMatch(preferencesSource, /window\.history\.replaceState/);
+
+  assert.match(librarySource, /localizePath\(`\/tutorials\/\$\{tutorial\.slug\}`,\s*language\)/);
+
+  assert.match(notFoundSource, /export async function generateMetadata\(/);
+  assert.match(notFoundSource, /export default async function NotFound\(/);
+  assert.match(notFoundSource, /LOCALE_HEADER/);
+  assert.match(notFoundSource, /href=\{localizePath\('\/',\s*locale\)\s+as\s+Route\}/);
+
+  assert.match(proxySource, /robots\\\\\.txt\|sitemap\\\\\.xml\|manifest\\\\\.webmanifest\|icon\\\\\.svg\|opengraph-image\)\$/);
+  assert.doesNotMatch(proxySource, /favicon/);
+
+  const runtimeStage = dockerfileSource.slice(dockerfileSource.indexOf('AS runtime'));
+  assert.match(runtimeStage, /^ARG KIRA_WEB_PRODUCTION=false$/m);
+  assert.match(runtimeStage, /KIRA_WEB_PRODUCTION=\$KIRA_WEB_PRODUCTION/);
+
+  assert.match(tutorialsCss, /\.searchBox input\s*\{[^}]*outline:\s*2px solid transparent;/);
+  assert.doesNotMatch(tutorialsCss, /\.searchBox input\s*\{[^}]*outline:\s*0;/);
+  assert.match(tutorialsCss, /\.mediaImage :global\(\.tutorialMediaPlaceholder\)/);
+
+  for (const [name, workflow] of [
+    ['verify.yml', verifyWorkflow],
+    ['visual-audit.yml', visualWorkflow],
+    ['npm-audit.yml', auditWorkflow],
+    ['production-policy.yml', driftWorkflow],
+  ]) {
+    assert.match(workflow, /^concurrency:\n\s+group:/m, `${name} must declare a top-level concurrency block`);
+  }
 });

@@ -10,8 +10,8 @@ import { LocalizedText } from '@/components/ui/localized-text';
 import { liveAppScreenSources } from '@/content/media';
 import { siteConfig, siteCopy } from '@/content/site';
 import type { Language } from '@/content/types';
-import { NONCE_HEADER } from '@/lib/csp';
-import { LOCALE_HEADER } from '@/lib/locale';
+import { NONCE_HEADER, parseNonceHeader } from '@/lib/csp';
+import { LOCALE_HEADER, parseLocaleHeader } from '@/lib/locale';
 
 import './globals.css';
 
@@ -27,7 +27,7 @@ const gellix = localFont({
 
 export async function generateMetadata(): Promise<Metadata> {
   const requestHeaders = await headers();
-  const locale: Language = requestHeaders.get(LOCALE_HEADER) === 'ar' ? 'ar' : 'en';
+  const locale: Language = parseLocaleHeader(requestHeaders.get(LOCALE_HEADER));
 
   if (locale === 'ar') {
     return {
@@ -76,7 +76,7 @@ const preferenceScript = `(() => { try {
     ? requestedLanguage
     : isArabicRoute
     ? 'ar'
-    : storedLanguage === 'ar' ? 'ar' : 'en';
+    : 'en';
   const root = document.documentElement;
   root.dataset.theme = theme;
   root.dataset.lang = language;
@@ -88,8 +88,8 @@ const preferenceScript = `(() => { try {
 
 export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   const requestHeaders = await headers();
-  const nonce = requestHeaders.get(NONCE_HEADER) ?? undefined;
-  const locale: Language = requestHeaders.get(LOCALE_HEADER) === 'ar' ? 'ar' : 'en';
+  const nonce = parseNonceHeader(requestHeaders.get(NONCE_HEADER));
+  const locale: Language = parseLocaleHeader(requestHeaders.get(LOCALE_HEADER));
   const isArabic = locale === 'ar';
 
   return (

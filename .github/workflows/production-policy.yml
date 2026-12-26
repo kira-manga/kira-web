@@ -9,6 +9,10 @@ permissions:
   contents: read
   deployments: read
 
+concurrency:
+  group: kira-web-production-policy
+  cancel-in-progress: false
+
 jobs:
   policy:
     if: >-

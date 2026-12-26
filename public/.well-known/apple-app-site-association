@@ -12,6 +12,14 @@
           {
             "/": "/activate",
             "comment": "Open the activation landing path without a trailing slash."
+          },
+          {
+            "/": "/ar/activate/*",
+            "comment": "Open Arabic Kira source activation links in the installed app."
+          },
+          {
+            "/": "/ar/activate",
+            "comment": "Open the Arabic activation landing path without a trailing slash."
           }
         ]
       }

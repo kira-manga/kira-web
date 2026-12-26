@@ -83,19 +83,25 @@ export function PreferenceControls({ compact = false }: { compact?: boolean }) {
 
   const handleLanguageToggle = () => {
     const nextLanguage: Language = isArabic ? 'en' : 'ar';
-    update({ ...preferences, language: nextLanguage });
-    if (typeof window !== 'undefined') {
-      const nextPath = localizePath(window.location.pathname, nextLanguage);
-      const params = new URLSearchParams(window.location.search);
-      params.delete('lang');
-      const query = params.toString();
-      const nextUrl = `${nextPath}${query ? `?${query}` : ''}${window.location.hash}`;
-      try {
-        window.history.replaceState(null, '', nextUrl);
-      } catch {
-        /* ignore unavailable history API */
-      }
+    if (typeof window === 'undefined') {
+      update({ ...preferences, language: nextLanguage });
+      return;
     }
+    try {
+      localStorage.setItem('kira-theme', preferences.theme);
+      localStorage.setItem('kira-language', nextLanguage);
+    } catch {
+      /* ignore unavailable storage */
+    }
+    const nextPath = localizePath(window.location.pathname, nextLanguage);
+    const params = new URLSearchParams(window.location.search);
+    params.delete('lang');
+    if (params.has('theme')) {
+      params.set('theme', preferences.theme);
+    }
+    const query = params.toString();
+    const nextUrl = `${nextPath}${query ? `?${query}` : ''}${window.location.hash}`;
+    window.location.assign(nextUrl);
   };
 
   return (

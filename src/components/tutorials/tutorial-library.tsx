@@ -19,7 +19,6 @@ import styles from './tutorials.module.css';
 export function TutorialLibrary({
   tutorials,
   categories,
-  locale = 'en',
 }: {
   tutorials: TutorialLibraryItem[];
   categories: TutorialLibraryCategory[];
@@ -116,7 +115,7 @@ export function TutorialLibrary({
         <div className={styles.tutorialGrid}>
           {visibleTutorials.map((tutorial, index) => {
             return (
-              <Link className={styles.tutorialCard} href={localizePath(`/tutorials/${tutorial.slug}`, locale) as Route} key={tutorial.slug}>
+              <Link className={styles.tutorialCard} href={localizePath(`/tutorials/${tutorial.slug}`, language) as Route} key={tutorial.slug}>
                 <div className={styles.cardMedia}>
                   <TutorialMediaImage media={tutorial.cover} />
                   <span className={styles.cardIndex}>{String(index + 1).padStart(2, '0')}</span>
